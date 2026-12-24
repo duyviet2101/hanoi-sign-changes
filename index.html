@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Did this sign really change?</title>
+<meta name="description" content="A program compared street photos of Hanoi from 2023 and 2025 to find traffic signs that changed. Judge the changes it reports, then see the mistakes it no longer makes.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23c8202b'/><path d='M7 13h18v6H7z' fill='white'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full
+ * idea: "stand on the road in two years and judge the program" · vibe: "the page is furnished with the road's own signs"
+ * paper: oklch(97.5% 0.006 250) · accent: oklch(84% 0.165 88) · display: Overpass · body: Overpass
+ * nav: the alerts stand along the road as signs · signature: the street view you wipe from 2023 to 2025 · states: loading, no photo, no WebGL, judged, all judged
+ * axes: light/grotesk/chromatic-yellow · posture: Committed, guide-sign blue is a surface · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, the question had to win over the photo tools; the tools moved to the corners */
+:root{
+  --color-paper:oklch(97.5% .006 250);--color-paper-2:oklch(93.5% .01 250);--color-ink:oklch(25% .035 256);--color-muted:oklch(46% .03 254);--color-rule:oklch(87% .014 250);
+  --color-plate:oklch(41% .135 256);--color-plate-ink:oklch(98.5% .005 250);--color-accent:oklch(84% .165 88);--color-accent-ink:oklch(25% .05 80);--color-focus:oklch(84% .165 88);
+  --color-road:oklch(31% .012 256);--color-road-2:oklch(23% .012 256);--color-road-ink:oklch(97% .005 250);--color-road-muted:oklch(78% .012 250);
+  --color-REMOVED:oklch(53% .205 27);--color-ADDED:oklch(50% .13 152);--color-REPLACED:oklch(58% .14 62);--color-KEPT:oklch(48% .15 256);--color-UNVERIFIED:oklch(58% .02 254);
+  --color-right:oklch(93% .055 155);--color-wrong:oklch(93.5% .035 22);--color-open:oklch(91.5% .014 250);--color-yes:oklch(45% .12 152);--color-no:oklch(50% .19 27);
+  --sign-blue:oklch(46% .16 257);--sign-red:oklch(54% .215 27);--sign-white:oklch(99% .003 250);--sign-black:oklch(22% .01 250);--sign-yellow:oklch(86% .165 90);
+  --font-body:Overpass,"Segoe UI",system-ui,sans-serif;
+  --shade:oklch(18% .02 256 / .84);--shade-2:oklch(18% .02 256 / .45);
+  --ease:cubic-bezier(.16,1,.3,1);--fast:140ms;--slow:460ms;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--color-paper);color:var(--color-ink);font:400 16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}h1,h2,h3{font-weight:700;line-height:1.2;min-width:0;overflow-wrap:break-word;text-wrap:balance}
+ul,ol{list-style:none}svg{display:block}::selection{background:var(--color-accent);color:var(--color-accent-ink)}html{scrollbar-color:var(--color-muted) var(--color-paper-2)}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;box-shadow:0 0 0 2px var(--color-road-2)}
+a{color:var(--color-plate)}
+.b{fill:var(--sign-blue)}.r{fill:var(--sign-red)}.w{fill:var(--sign-white)}.k{fill:var(--sign-black)}.y{fill:var(--sign-yellow)}
+.sr,.sw,.sk{fill:none}.sr{stroke:var(--sign-red)}.sw{stroke:var(--sign-white)}.sk{stroke:var(--sign-black)}.ic text{font:800 20px var(--font-body);text-anchor:middle}
+.li{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+.app{display:grid;height:100dvh;grid-template:minmax(0,1fr) auto / minmax(0,1fr) clamp(350px,27vw,450px)}
+
+/* street view */
+.stage{position:relative;overflow:hidden;background:var(--color-road-2);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage.held{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity var(--fast)}.stage.turn canvas,.stage.turn .layer{opacity:0}
+.layer{position:absolute;inset:0;pointer-events:none}
+.mk{position:absolute;left:0;top:0;border:2px solid var(--sign-white);border-radius:4px;box-shadow:0 0 0 1.5px var(--shade-2)}
+.mk span{position:absolute;left:-2px;top:calc(100% + 5px);background:var(--sign-white);color:var(--color-ink);font-size:14px;font-weight:600;line-height:1.2;padding:5px 8px 3px;border-radius:4px;white-space:nowrap}
+.mk.up span{top:auto;bottom:calc(100% + 5px)}.mk.mute span{display:none}
+.mk.own{border-width:4px;border-color:var(--color-accent);z-index:2}.mk.own span{left:-4px;background:var(--color-accent);color:var(--color-accent-ink)}.mk.hand{border-style:dashed}
+.mk.lm{border:2px dashed var(--sign-white);z-index:0}.mk.lm span{background:var(--shade);color:var(--color-road-ink)}
+.line{position:absolute;top:0;bottom:0;left:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;will-change:transform}
+.line::before{content:"";position:absolute;inset:0 20px;background:var(--sign-white);box-shadow:0 0 0 1px var(--shade-2)}
+.line i{position:absolute;left:50%;top:74%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--color-accent);color:var(--color-accent-ink);display:grid;place-items:center;box-shadow:0 2px 10px var(--shade-2);transition:transform var(--fast)}
+.line:hover i{transform:scale(1.08)}.line:focus-visible{outline:0;box-shadow:none}.line:focus-visible i{outline:3px solid var(--sign-white);outline-offset:3px}
+.yr{position:absolute;top:16px;background:var(--color-plate);color:var(--color-plate-ink);font-size:19px;font-weight:700;line-height:1;padding:11px 14px 8px;white-space:nowrap;pointer-events:none;border-radius:5px;box-shadow:inset 0 0 0 2px var(--color-plate),inset 0 0 0 3.5px var(--color-plate-ink)}
+.yr.o{right:34px}.yr.n{left:34px}
+.tool{position:absolute;display:flex;gap:2px;background:var(--shade);color:var(--color-road-ink);border-radius:8px;padding:4px}
+.tool button{min-width:40px;height:40px;display:grid;place-items:center;border-radius:5px;padding:2px 12px 0;font-weight:600;font-size:15px;white-space:nowrap}
+.tool button:hover:enabled{background:var(--shade-2)}.tool button[aria-pressed=true],.tool button[aria-pressed=true]:hover{background:var(--color-road-ink);color:var(--color-ink)}.tool button:disabled{opacity:.35;cursor:default}
+#zoom{right:16px;top:16px;flex-direction:column}#zoom button{padding:0}#mode{right:16px;bottom:16px}
+#near{left:50%;bottom:16px;transform:translateX(-50%);align-items:center}#near button{padding:0}#near p{padding:3px 8px 0;font-size:15px;font-weight:600;min-width:104px;text-align:center}
+.none{position:absolute;inset:0;display:grid;place-content:center;color:var(--color-road-ink);text-align:center;padding:24px;font-size:17px;pointer-events:none}
+.stage:has(#msg:not([hidden])) :is(.line,.layer,.hint){visibility:hidden}
+.hint{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:var(--shade);color:var(--color-road-ink);padding:9px 16px 7px;border-radius:8px;pointer-events:none;transition:opacity var(--slow);text-align:center;width:max-content;max-width:86%}
+.hint.off{opacity:0}
+
+/* map: small in a corner, or the whole stage */
+.map{position:absolute;left:16px;bottom:16px;width:clamp(150px,13vw,210px);aspect-ratio:1;border-radius:8px;overflow:hidden;border:3px solid var(--sign-white);box-shadow:0 2px 12px var(--shade-2);cursor:default;background:var(--color-paper-2)}
+.map #map{position:absolute;inset:0;background:var(--color-paper-2);z-index:0}
+#grow{position:absolute;right:6px;top:6px;z-index:1;width:36px;height:36px;border-radius:5px;background:var(--sign-white);display:grid;place-items:center;box-shadow:0 1px 4px var(--shade-2)}
+.app[data-view=map] .map{inset:0;width:auto;aspect-ratio:auto;border:0;border-radius:0}
+.app[data-view=map] :is(.line,.layer,#zoom,#near,#mode,#grow,.hint){display:none}
+.app:not([data-view=map]) :is(#areas,.legend){display:none}
+#areas{left:16px;top:16px;z-index:1}#areas small{font-size:15px;font-weight:700;margin-left:7px;font-variant-numeric:tabular-nums}#areas button{display:flex;align-items:center}
+.legend{position:absolute;left:16px;bottom:16px;z-index:1;background:var(--sign-white);border-radius:8px;padding:12px 16px 10px;font-size:15px;display:grid;gap:3px;box-shadow:0 1px 6px var(--shade-2)}
+.legend li{display:flex;align-items:center;gap:10px}.legend i{width:13px;height:13px;border-radius:50%;background:var(--c);flex:none;margin-top:-2px}.legend i.ln{height:4px;width:22px;border-radius:2px;margin-left:-4px;margin-right:-5px}
+.leaflet-container{font:12px/1.4 var(--font-body)}.leaflet-container .leaflet-tooltip{font-size:14px}.leaflet-container .leaflet-control-attribution{font-size:11px}
+.cone path{fill:var(--color-accent);opacity:.8}.dot circle{fill:var(--color-ink);stroke:var(--sign-white);stroke-width:2.5}
+.rd{stroke:var(--sign-white)}.rn{stroke:var(--color-accent)}.ro{stroke:var(--color-KEPT);stroke-opacity:.45}
+.pin{stroke:var(--sign-white);stroke-width:1.5;fill:var(--color-UNVERIFIED);transition:fill var(--slow),opacity var(--slow)}.pin.REMOVED{fill:var(--color-REMOVED)}.pin.ADDED{fill:var(--color-ADDED)}.pin.REPLACED{fill:var(--color-REPLACED)}.pin.KEPT{fill:var(--color-KEPT);opacity:.55}.pin.on{stroke:var(--color-ink);stroke-width:4}
+.app:not([data-view=map]) .leaflet-control-attribution{font-size:10px;padding:0 3px;white-space:nowrap}
+.sg svg{width:34px;height:34px;filter:drop-shadow(0 1px 3px var(--shade))}.app:not([data-view=map]) .sg svg{width:28px;height:28px;margin:3px}
+
+/* the alerts along the road */
+.strip{grid-column:1;background:var(--color-road-2);color:var(--color-road-ink);display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:end;padding:0 18px 14px 16px}
+.go{display:flex;gap:8px}.go button{height:48px;width:48px;border-radius:8px;background:var(--color-road);display:grid;place-items:center;transition:transform var(--fast)}
+.go button:active{transform:scale(.96)}.go button:hover{background:color-mix(in oklab,var(--color-road),var(--color-road-ink) 14%)}
+.tl{position:relative;display:flex;gap:18px;padding-bottom:22px}
+.seg{flex:1 1 0;display:flex;justify-content:space-around;padding-top:22px;position:relative;padding-bottom:32px;min-width:0}
+.seg::before{content:"";position:absolute;left:0;right:0;bottom:0;height:32px;background:var(--color-road);border-radius:6px}
+.seg::after{content:"";position:absolute;left:8px;right:8px;bottom:14.5px;height:3px;background:repeating-linear-gradient(90deg,var(--color-road-muted) 0 22px,transparent 22px 40px);opacity:.55}
+.seg b{position:absolute;left:2px;top:calc(100% + 4px);font-size:15px;font-weight:600;line-height:1.2;color:var(--color-road-muted)}
+.st{position:relative;width:42px;height:58px;transition:transform var(--slow) var(--ease);transform-origin:50% 100%}
+.st>svg{position:absolute;left:3px;top:3px;width:36px;height:36px;z-index:1}
+.st::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:44px;border-radius:8px}
+.st::after{content:"";position:absolute;left:20px;top:40px;width:2.5px;bottom:-8px;background:var(--color-road-muted)}
+.st:hover::before{background:var(--color-road)}.st.on::before{background:var(--color-accent)}.st.on{transform:scale(1.18)}.st.on::after{background:var(--color-accent)}
+.st i{position:absolute;z-index:2;right:-6px;top:-7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--sign-white);box-shadow:0 0 0 2px var(--color-road-2)}.st i svg{width:12px;height:12px}
+.car{position:absolute;left:0;bottom:27px;width:44px;height:22px;margin-left:-22px;pointer-events:none;transition:transform var(--slow) var(--ease);z-index:2}
+
+/* panel */
+.panel{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0;background:var(--color-paper)}
+.plate{margin:12px 12px 0;background:var(--color-plate);color:var(--color-plate-ink);border-radius:10px;padding:22px 24px 16px;box-shadow:inset 0 0 0 4px var(--color-plate),inset 0 0 0 6.5px var(--color-plate-ink)}
+.plate h1{font-size:29px;letter-spacing:-.012em;font-weight:800}.plate p{margin-top:8px;line-height:1.4}
+.plate button{margin-top:8px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;min-height:32px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:14px 24px 0;background:var(--color-paper-2);border-radius:8px;padding:4px}
+.tabs button{height:42px;border-radius:6px;text-align:center;font-weight:600;padding-top:2px}.tabs button[aria-selected=true]{background:var(--sign-white);box-shadow:0 1px 3px var(--shade-2)}.tabs button:hover[aria-selected=false]{color:var(--color-plate)}
+.body{overflow:auto;flex:1;margin-top:12px;padding:10px 24px 26px;scrollbar-width:thin}
+.body h2{font-size:27px;letter-spacing:-.01em;font-weight:800}.body h3{font-size:19px}.sub{color:var(--color-muted);font-size:15px}
+.hd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-bottom:14px}.hd svg{width:68px;height:68px}.hd .two{display:flex}.hd .two svg{width:52px;height:52px}.hd .two svg+svg{margin-left:-8px}.hd p{font-size:18px;font-weight:600;line-height:1.3;margin-top:3px}
+.ask{margin-top:20px;padding-top:18px;border-top:1px solid var(--color-rule)}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+.pick button{height:74px;border-radius:8px;border:2px solid var(--color-rule);background:var(--sign-white);display:grid;place-content:center;justify-items:center;gap:5px;font-weight:700;transition:transform var(--fast),border-color var(--fast)}
+.pick button svg{width:22px;height:22px}.pick button:nth-child(1) svg{color:var(--color-yes)}.pick button:nth-child(2) svg{color:var(--color-no)}.pick button:nth-child(3) svg{color:var(--color-muted)}
+.pick button:hover{border-color:var(--color-plate)}.pick button:active{transform:scale(.97)}
+.lnk{font-weight:600;color:var(--color-plate);text-decoration:underline;text-underline-offset:4px;min-height:36px}
+.res{border-radius:10px;padding:16px 18px 14px;margin-top:18px;background:var(--color-open)}.res.yes{background:var(--color-right)}.res.no{background:var(--color-wrong)}
+.res h3{display:flex;gap:10px;align-items:center}.res h3 svg{width:22px;height:22px;flex:none;margin-top:-3px}.res.yes h3 svg{color:var(--color-yes)}.res.no h3 svg{color:var(--color-no)}.res p{margin-top:6px}.res+.res{margin-top:10px}.res .lnk{margin-top:2px}
+.main{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:8px;background:var(--color-accent);color:var(--color-accent-ink);font-weight:700;font-size:17px;padding-top:2px;margin:16px 0 10px;transition:transform var(--fast)}.main:hover{background:color-mix(in oklab,var(--color-accent),var(--sign-white) 25%)}.main:active{transform:scale(.985)}
+.src{margin-top:18px;padding-top:14px;border-top:1px solid var(--color-rule);font-size:14px;color:var(--color-muted)}
+.sw1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px;align-items:center;width:100%;padding:16px 0;margin-top:16px;border-block:1px solid var(--color-rule)}
+.sw1 b{font-size:18px;line-height:1.3}.sw1 small{font-size:15px;color:var(--color-muted);line-height:1.4;grid-column:1}
+.sw1 i{grid-column:2;grid-row:1/3;width:62px;height:36px;border-radius:18px;background:var(--color-UNVERIFIED);position:relative;transition:background-color var(--fast)}
+.sw1 i::after{content:"";position:absolute;width:28px;height:28px;border-radius:50%;background:var(--sign-white);top:4px;left:4px;transition:transform var(--slow) var(--ease)}
+.sw1+.sw1{margin-top:0;border-top:0}.sw1[aria-checked=true] i{background:var(--color-plate)}.sw1[aria-checked=true] i::after{transform:translateX(26px)}
+.num{font-variant-numeric:tabular-nums}.body h2+p,.body>p+p{margin-top:8px}
+.tip{margin-top:18px}.tip h3{margin-bottom:4px}.tip ul{list-style:disc;padding-left:20px;margin-top:4px}.tip .lnk{margin-top:4px}
+dialog{border:0;border-radius:12px;padding:30px 34px;max-width:660px;width:calc(100% - 32px);max-height:calc(100dvh - 48px);color:var(--color-ink);background:var(--color-paper)}dialog::backdrop{background:var(--shade)}
+dialog h2{font-size:26px;outline:0;box-shadow:none}dialog h3{font-size:18px;margin:20px 0 4px}dialog p+p,dialog ul+p{margin-top:8px}dialog ul{list-style:disc;padding-left:20px;display:grid;gap:4px}dialog .x{margin-top:22px;height:44px;padding:2px 20px 0;border-radius:8px;background:var(--color-plate);color:var(--color-plate-ink);font-weight:600}
+
+@media(max-height:760px) and (min-width:1001px){.plate{padding:16px 22px 10px}.plate h1{font-size:25px}.plate p{margin-top:4px}.body{margin-top:8px;padding-top:8px}.hd svg{width:56px;height:56px}.pick button{height:62px}}
+@media(max-width:1000px){
+  .app{height:auto;min-height:100dvh;display:flex;flex-direction:column}
+  .panel{display:contents}.plate{order:1;margin:8px;padding:15px 20px 10px}.plate h1{font-size:24px}.plate p{margin-top:4px;font-size:15px}.plate button{margin-top:2px}
+  .stage{order:2;position:sticky;top:0;z-index:3;height:46dvh;min-height:300px;flex:none}.tabs{order:3;margin:12px 16px 0}.body{order:4;flex:1 0 auto;overflow:visible;margin:0;padding:18px 16px 26px}.strip{order:5;grid-template-columns:minmax(0,1fr);padding:0 10px 12px}.go{display:none}
+  .hd{margin-bottom:10px}.hd svg{width:56px;height:56px}.hd .two svg{width:44px;height:44px}.ask{margin-top:14px;padding-top:12px}.pick{margin-top:8px}.pick button{height:66px}
+  .tl{gap:10px}.seg{padding-top:18px}.st{width:24px;height:42px}.st>svg{left:1px;top:1px;width:22px;height:22px}.st::before{height:28px;left:-2px;right:-2px;top:-2px;border-radius:6px}.st::after{left:11px;top:24px}.st i{width:16px;height:16px;right:-6px;top:-7px}.st i svg{width:9px;height:9px}.st.on{transform:scale(1.25)}
+  .car{width:34px;height:17px;margin-left:-17px;bottom:29px}.app:not([data-view=map]) .map{visibility:hidden}
+  .yr{font-size:15px;padding:9px 10px 6px;top:10px}.yr.o{right:27px}.yr.n{left:27px}#mode{display:none}#near{left:8px;bottom:8px;transform:none}#near p{min-width:92px;padding-inline:2px}#zoom{top:auto;bottom:8px;right:8px;flex-direction:row}#zoom button:nth-child(-n+2){display:none}.hint{top:56px;font-size:15px}.hint span{display:none}.mk span{font-size:13px;padding-inline:6px}
+  #areas{left:8px;top:8px}#areas button{padding:2px 9px 0;font-size:14px}.legend{left:8px;right:8px;bottom:22px;font-size:13px;padding:7px 10px 5px;display:flex;flex-wrap:wrap;gap:1px 14px}.legend li{gap:7px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="street">
+  <main class="stage" id="stage" aria-label="Street photos of the same place in two years">
+    <canvas id="gl"></canvas>
+    <div class="layer" id="lo"></div><div class="layer" id="ln"></div>
+    <p class="none" id="msg">Loading the street photos</p>
+    <div class="line" id="line" role="slider" tabindex="0" aria-label="Line between 2023 and 2025" aria-valuemin="0" aria-valuemax="100"><b class="yr o" id="yo">2023</b><b class="yr n" id="yn">2025</b><i><svg class="li" width="30" height="18" viewBox="0 0 30 18"><path d="M10 2L3 9l7 7M20 2l7 7-7 7"/></svg></i></div>
+    <div class="tool" id="zoom"><button aria-label="Zoom in" title="Zoom in"><svg class="li" width="18" height="18"><path d="M9 2v14M2 9h14"/></svg></button><button aria-label="Zoom out" title="Zoom out"><svg class="li" width="18" height="18"><path d="M2 9h14"/></svg></button><button aria-label="Look at the sign again" title="Look at the sign again"><svg class="li" width="20" height="20"><circle cx="10" cy="10" r="5"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4"/></svg></button><button id="all" aria-pressed="false" aria-label="Show every sign the detector found" title="Show every sign the detector found"><svg class="li" width="20" height="20"><path d="M2 6V2h4M14 2h4v4M18 14v4h-4M6 18H2v-4M7 7h6v6H7z"/></svg></button></div>
+    <div class="tool" id="near" role="group" aria-label="Other photos of this place"><button id="back" aria-label="Step back" title="Step back"><svg class="li" width="18" height="18"><path d="M11 3L5 9l6 6"/></svg></button><p id="stop"></p><button id="closer" aria-label="Drive closer" title="Drive closer"><svg class="li" width="18" height="18"><path d="M7 3l6 6-6 6"/></svg></button><button id="wipe" aria-label="Play the change again" title="Play the change again"><svg class="li" width="20" height="20"><path d="M16.500 10a6.500 6.500 0 1 1-2-4.700M16.500 2v4h-4"/></svg></button></div>
+    <div class="tool" id="mode" role="group" aria-label="How to compare"><button data-m="0">Slide</button><button data-m="1">Side by side</button></div>
+    <p class="hint" id="hint">Drag the line to change the year. <span>Drag the photo to look around.</span></p>
+    <div class="map" id="mapbox"><div id="map" role="region" aria-label="Map of the signs"></div><div class="tool" id="areas" role="group" aria-label="Area"></div><ul class="legend" id="legend"></ul><button id="grow" aria-label="Open the map" title="Open the map"><svg class="li" width="16" height="16"><path d="M10 2h4v4M6 14H2v-4M14 2L9.500 6.500M2 14l4.500-4.500"/></svg></button></div>
+  </main>
+  <nav class="strip" aria-label="The alerts">
+    <div class="go"><button id="prev" aria-label="Previous alert" title="Previous alert"><svg class="li" width="18" height="18"><path d="M11 3L5 9l6 6"/></svg></button><button id="next" aria-label="Next alert" title="Next alert"><svg class="li" width="18" height="18"><path d="M7 3l6 6-6 6"/></svg></button></div>
+    <div class="tl" id="tl"><svg class="car" id="car" viewBox="0 0 46 24" aria-hidden="true"><rect class="y" width="46" height="24" rx="7"/><path class="k" d="M29 4q6 8 0 16h-5q3-8 0-16zM11 5q-4 7 0 14h3q-2-7 0-14z"/></svg></div>
+  </nav>
+  <aside class="panel">
+    <header class="plate"><h1>Did this sign really change?</h1><p>A program compared street photos of Hanoi from 2023 and 2025. Judge the changes it reports, then see the mistakes it no longer makes.</p><button id="ab">How it works</button></header>
+    <div class="tabs" role="tablist"><button role="tab" id="t0" aria-controls="body">Judge the alerts</button><button role="tab" id="t1" aria-controls="body">See the map</button></div>
+    <section class="body" id="body" role="tabpanel" aria-live="polite"></section>
+  </aside>
+</div>
+<dialog id="about" aria-labelledby="abh"><h2 id="abh" tabindex="-1" autofocus>How it works</h2>
+<p>A detector finds signs in each photo. Depth and direction place each sign on a map, one map per year. Then the two maps are compared.</p><p>A sign that is missing from one map may be gone, or that year’s cameras may never have seen the spot. The visibility test reports a change only when at least three photos looked there and showed no sign.</p>
+<h3>How good is it?</h3><p>The first version raised 13 alerts in three areas. A person checked them on the original photos: of the 12 that could be checked, 7 were right. While making this page we found one wrong answer in that check and corrected it.</p><p>On a road nobody had looked at before, the first version raised one alert, and it was wrong: the positions of the two years did not line up. The program can also miss changes.</p>
+<h3>What was added later</h3><ul><li>Position: a photo that lies far from its GPS position is not used.</li><li>Second look: before it reports a change, the program zooms in on the spot in the photos of the other year.</li><li>Same place: where both years have 360° photos, the program matches them by what they show and corrects their positions. It holds an alert back if the photos do not match. This test is not reliable enough for phone photos yet, so Ocean Park does not use it.</li></ul><p>On these roads the later checks drop four of the five wrong alerts, but also one right alert. We built them on the same roads, so this is not a fair test of them.</p>
+<h3>What you see</h3><p>We paired the photos of the two years by hand, so that both show the same spot. A solid yellow box was found by the detector, with its name for the sign and its confidence. Dashed boxes were drawn by us; the white ones mark things that stand in both years.</p><p>Four of the 13 alerts are not on this page: three arrow boards around traffic lights, all of them right, and a building-site board that our checker could not decide.</p>
+<h3>Credits</h3><p>Course project, COMP3040/5030 Computer Vision, VinUniversity.</p><p>Photos: <a href="https://www.mapillary.com">Mapillary</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. We resized and cropped them and blurred numbers painted on vehicles and on a wall. The edited photos keep the same license.</p><p>Roads: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Map code: Leaflet.</p>
+<form method="dialog"><button class="x">Close</button></form></dialog>
+<noscript>This page needs JavaScript to show the street photos.</noscript>
+<script src="leaflet.js"></script><script src="data.js"></script>
+<script>
+const {alerts:A,stops:S,areas:M,cut:CUT,score:N}=DATA,$=s=>document.querySelector(s),D=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),turn=a=>((a+180)%360+360)%360-180;
+const CALM=matchMedia("(prefers-reduced-motion:reduce)").matches,LINK="https://www.mapillary.com/app/?focus=photo&pKey=",app=$("#app"),stage=$("#stage");
+const day=t=>new Date(t).toLocaleDateString("en-GB",{timeZone:"Asia/Ho_Chi_Minh",day:"numeric",month:"short",year:"numeric"}),photos=n=>`${n}\u00a0photo${n===1?"":"s"}`;
+let cur=0,st=0,view="street",all=false,chose=false;                        // alert, stop, street or map, every box, compare mode chosen by the viewer
+const said=A.map(()=>null),done=A.map(a=>!!a.off),live=A.filter(a=>!a.off).length;       // a.off: a later check drops this alert, so there is nothing to judge
+
+/* road signs, drawn by type */
+const disc='<circle class="b" cx="20" cy="20" r="19"/>',sq='<rect class="b" x="1" y="1" width="38" height="38" rx="4"/>',ring='<circle class="w" cx="20" cy="20" r="19"/><circle class="sr" cx="20" cy="20" r="16.5" stroke-width="5"/>',slash='<path class="sr" stroke-width="4.5" d="M9 9l22 22"/>',
+arrow=a=>`<path class="w" transform="rotate(${a} 20 20)" d="M20 6l9 11h-6v17h-6V17h-6z"/>`,
+DRAW={"No entry":'<circle class="r" cx="20" cy="20" r="19"/><path class="w" d="M7 16h26v8H7z"/>',
+"Pedestrian crossing":sq+'<path class="w" d="M20 5l15 29H5z"/><circle class="k" cx="21" cy="15" r="2.3"/><path class="sk" stroke-width="2.6" stroke-linecap="round" d="M20.5 19v6l-4 6M20.5 25l4 6M16.5 23l4-3.5 4 3"/>',
+"Height limit":ring+'<path class="k" d="M20 7.5l4 5h-8zM20 32.5l4-5h-8z"/><path class="sk" stroke-width="2.6" d="M12 20h16"/>',
+"No parking":'<circle class="b" cx="20" cy="20" r="19"/><circle class="sr" cx="20" cy="20" r="17" stroke-width="4"/>'+slash,
+"One way, right arrow":sq+arrow(90),"Go right":disc+arrow(90),
+"No left turn":ring+'<path class="sk" stroke-width="4.5" d="M25 31V21q0-4-4-4h-4"/><path class="k" d="M18 10.5L9.5 17l8.5 6.5z"/>'+slash,
+"No U-turn":ring+'<path class="sk" stroke-width="4.5" d="M27 32V17a6.5 6.5 0 0 0-13 0v5"/><path class="k" d="M7.5 21h13L14 30z"/>'+slash,
+"No U-turn, trucks only":'<g transform="translate(7 0) scale(.65)">'+ring+'<path class="sk" stroke-width="4.5" d="M27 32V17a6.5 6.5 0 0 0-13 0v5"/><path class="k" d="M7.5 21h13L14 30z"/>'+slash+'</g><rect class="k" x="8" y="27" width="24" height="13" rx="2"/><rect class="w" x="9.200" y="28.200" width="21.600" height="10.600" rx="1.200"/><path class="k" d="M12.500 30.500h8v5h-8zM21.700 32h2.800l1.900 2v1.500h-4.700z"/><circle class="k" cx="15" cy="36" r="1.500"/><circle class="k" cx="23.500" cy="36" r="1.500"/>',
+"Parking":sq+'<text class="w" x="20" y="28" style="font-size:25px">P</text>',
+"Truck plate":'<rect class="k" x="1" y="6" width="38" height="28" rx="3"/><rect class="w" x="2.500" y="7.500" width="35" height="25" rx="2"/><path class="k" d="M7 13h16v11H7zM24.500 16h5l3.500 4v4h-8.500z"/><circle class="k" cx="12.500" cy="25" r="2.800"/><circle class="k" cx="28" cy="25" r="2.800"/>',
+"Railway crossing":'<path class="r" d="M20 2l19 35H1z"/><path class="y" d="M20 11l12 22H8z"/><path class="k" d="M14 22h3v-3h2.500v3H22v-3.500h4.500V28H14z"/><circle class="k" cx="17" cy="29" r="2"/><circle class="k" cx="23.500" cy="29" r="2"/>'},
+icon=n=>`<svg class="ic" viewBox="0 0 40 40" aria-hidden="true">${DRAW[n]||'<circle class="k" cx="20" cy="20" r="19"/><text class="w" x="20" y="27">?</text>'}</svg>`,
+YES='<svg class="li" viewBox="0 0 22 22"><path stroke-width="3.500" d="M3.500 12l5 5L18.500 6"/></svg>',NO='<svg class="li" viewBox="0 0 22 22"><path stroke-width="3.500" d="M5 5l12 12M17 5L5 17"/></svg>',ASK='<svg class="li" viewBox="0 0 22 22"><path stroke-width="3" d="M7 7.500a4 4 0 1 1 5.500 3.700q-1.500.7-1.500 2.800M11 18.300v.1"/></svg>';
+const sign=a=>(a.new||a.old).name,mark=a=>a.ok===null?ASK:a.ok?YES:NO;
+
+/* street view: both years in one picture, split by the line. A photo is a 360-degree one (k missing) or a phone photo (k = focal length over width and height) */
+const cv=$("#gl"),gl=cv.getContext("webgl2",{antialias:false,alpha:false,powerPreference:"high-performance"});
+const V={yaw:0,pitch:0,fov:60,fovT:60,z:1,split:.5,run:null,side:0,sideT:0,vx:0,pin:null,o:{az:0,el:0},n:{az:0,el:0}},Y={o:{mix:1},n:{mix:1}};
+let W=1,H=1,dirty=true,U={},maxTex=4096;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2D;
+uniform sampler2D o0,o1,n0,n1;uniform mat3 Ro0,Ro1,Rn0,Rn1,Co,Cn;uniform vec2 ko0,ko1,kn0,kn1,size,cx,f;uniform float split,mo,mn,cut;out vec4 c;
+const vec3 none=vec3(.115,.125,.145);
+vec3 pick(sampler2D t,mat3 R,vec2 k,vec3 d){vec3 q=R*d;
+  if(k.x>0.){vec2 p=q.xy/max(q.z,1e-4)*k+.5;vec3 a=texture(t,p).rgb;vec2 e=min(p,1.-p);return q.z>0.&&min(e.x,e.y)>0.?a:none;}
+  vec2 p=vec2(atan(q.x,q.z)/6.2831853+.5,(.5-atan(-q.y,length(q.xz))/3.14159265)/cut);return p.y>1.?none:textureLod(t,p,0.).rgb;}
+void main(){vec2 p=vec2(gl_FragCoord.x,gl_FragCoord.y-size.y*.5);
+  if(p.x<split){p.x-=cx.x;vec3 b=pick(o1,Ro1,ko1,Co*vec3(p,f.x));c=vec4(mo<1.?mix(pick(o0,Ro0,ko0,Co*vec3(p*(1.-.08*mo),f.x)),b,mo):b,1.);}
+  else{p.x-=cx.y;vec3 b=pick(n1,Rn1,kn1,Cn*vec3(p,f.y));c=vec4(mn<1.?mix(pick(n0,Rn0,kn0,Cn*vec3(p*(1.-.08*mn),f.y)),b,mn):b,1.);}}`;
+if(gl){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x},P=gl.createProgram();
+  gl.attachShader(P,sh(gl.VERTEX_SHADER,"#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}"));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+  for(const n of"o0 o1 n0 n1 Ro0 Ro1 Rn0 Rn1 Co Cn ko0 ko1 kn0 kn1 size cx f split mo mn cut".split(" "))U[n]=gl.getUniformLocation(P,n);["o0","o1","n0","n1"].forEach((n,i)=>gl.uniform1i(U[n],i));gl.uniform1f(U.cut,CUT);
+  maxTex=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),matchMedia("(max-width:1000px)").matches?4096:8192)}
+else $("#msg").textContent="Your browser cannot show these photos. Turn on WebGL or try another browser.";
+const frame=c=>{const a=c.az*D,e=c.el*D,s=Math.sin,k=Math.cos;return{r:[k(a),-s(a),0],u:[-s(a)*s(e),-k(a)*s(e),k(e)],f:[s(a)*k(e),k(a)*k(e),s(e)]}},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],ray=(az,el)=>[Math.sin(az*D)*Math.cos(el*D),Math.cos(az*D)*Math.cos(el*D),Math.sin(el*D)];
+
+/* photos: the small copy first, then the sharp one */
+const kept=[new Map(),new Map()];
+function load(f,big){const m=kept[+big];if(m.has(f)){const v=m.get(f);m.delete(f);m.set(f,v);return v}
+  const v=fetch(`photo/${f}${big?"":"_s"}.webp`).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>createImageBitmap(b)).then(i=>i.width>maxTex?createImageBitmap(i,{resizeWidth:maxTex,resizeHeight:Math.round(i.height*maxTex/i.width),resizeQuality:"high"}):i);
+  v.catch(()=>m.delete(f));v.ready=false;v.then(()=>v.ready=true,()=>{});m.set(f,v);for(const q of m.keys()){if(m.size<=(big?4:20))break;if(q!==f){m.get(q).then(b=>setTimeout(()=>b.close(),2000),()=>{});m.delete(q)}}return v}
+function upload(img,flat){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,img);if(flat)gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,flat?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,flat?gl.CLAMP_TO_EDGE:gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
+let token=0;
+async function show(cut){const k=++token,s=S[A[cur].s[st].s];if(!gl)return false;if(cut)stage.classList.add("turn");
+  try{const get=y=>{const b=kept[1].get(s[y].f);return b?.ready?b:load(s[y].f,false)},[a,b]=await Promise.all([get("o"),get("n"),new Promise(r=>setTimeout(r,cut&&!CALM&&Y.o.t1?130:0))]);if(k!==token)return false;
+    for(const[y,i]of[["o",a],["n",b]]){const t=Y[y];if(t.p===s[y]&&!cut)continue;if(t.t0)gl.deleteTexture(t.t0);t.t0=t.t1;t.p0=t.p;t.t1=upload(i,s[y].k);t.p=s[y];t.mix=cut||CALM||!t.t0?1:0}
+    if(cut)settle();$("#msg").hidden=true;stage.classList.remove("turn");labels();dirty=true;
+    Promise.all(["o","n"].map(y=>load(s[y].f,true).then(i=>{if(k!==token)return;const t=Y[y],x=upload(i,s[y].k);gl.deleteTexture(t.t1);t.t1=x;dirty=true}))).then(ahead,()=>{});return true
+  }catch(e){if(k===token){$("#msg").hidden=false;$("#msg").textContent="A photo did not load. Check the connection, then open the alert again."}return false}}
+function ahead(){for(const q of A[cur].s)for(const y of"on")load(S[q.s][y].f,false);const n=A[left()??cur];for(const y of"on"){load(S[n.s[n.open].s][y].f,false);fetch(`photo/${S[n.s[n.open].s][y].f}.webp`).catch(()=>{})}}
+
+/* where to look: the paired directions of the stop, turned a little if the sign would be off the centre; after the answer the sign itself is in the middle.
+   A phone photo is narrow: both years turn together to keep its edge out of the picture, as far as the sign allows */
+const inside=(p,ph)=>{if(!ph?.w)return p;const h=Math.atan(W/(V.sideT?4:2)/focal(p.fov)/p.z)/D,a=turn(ph.w[0]-p.n[0])+h,b=turn(ph.w[1]-p.n[0])-h,d=clamp(a>b?(a+b)/2:clamp(0,a,b),-.5*h,.5*h);p.n[0]+=d;p.o[0]+=d*p.z;return p};
+const seen=()=>A[cur].s[st].m.filter(m=>done[cur]||!m[7]);
+function pose(){const a=A[cur],q=a.s[st],s=S[q.s],[ao,eo,an,en]=s.a,m=seen().filter(x=>!x[8]),O=m.filter(x=>x[0]==="o"),N=m.filter(x=>x[0]==="n"),end=done[cur],p={o:[ao,eo],n:[an,en],z:s.z,fov:a.fov};
+  if(q.l.length){const B=[...m,...q.l.filter(x=>x[5]===q.l[0][5])].map(x=>x[0]==="o"?[turn(x[1]-ao),x[2]-eo,x[3],x[4]]:[turn(x[1]-an)*s.z,(x[2]-en)*s.z,x[3]*s.z,x[4]*s.z]),lo=i=>Math.min(...B.map(b=>b[i]-b[i+2]/2)),hi=i=>Math.max(...B.map(b=>b[i]+b[i+2]/2)); // the sign and the first marked thing of both years stay in the picture
+    const d=[(lo(0)+hi(0))/2,clamp((lo(1)+hi(1))/2,-6,6)],T=(v,half)=>2*Math.atan(Math.max(W,H*1.35)/2*Math.tan(v*.62*D)/half)/D;
+    p.fov=clamp(Math.max(T(hi(0)-lo(0),W/(V.sideT?4:2)),T(hi(1)-lo(1),H/2)),end?32:a.fov,V.sideT&&W<600?100:84);p.o=[ao+d[0],eo+d[1]];p.n=[an+d[0]/s.z,en+d[1]/s.z];return inside(p,s.n)}
+  if(O.length>1||N.length>1||!m.length)return inside(p,s.n);
+  let d=O[0]?[turn(O[0][1]-ao),O[0][2]-eo]:[turn(N[0][1]-an)*s.z,(N[0][2]-en)*s.z],e=N[0]?[turn(N[0][1]-an),N[0][2]-en]:[d[0]/s.z,d[1]/s.z];
+  if(end)p.fov=clamp(Math.max(O[0]?.[3]||0,(N[0]?.[3]||0)*s.z)*(V.sideT?20:14),V.sideT?20:24,a.fov);
+  else{const far=(v,k)=>Math.sign(v)*Math.max(Math.abs(v)-k*a.fov,0);d=[far(d[0],.05),far(d[1],.12)];e=[d[0]/s.z,d[1]/s.z]}
+  p.o=[ao+d[0],eo+d[1]];p.n=[an+e[0],en+e[1]];return inside(p,s.n)}
+function settle(){const p=pose();for(const y of["o","n"]){V[y].az=p[y][0];V[y].el=p[y][1]}V.z=p.z;V.fov=V.fovT=p.fov;V.side=V.sideT}
+const focal=v=>Math.max(W,H*1.35)/2/Math.tan(v*D/2),cam=y=>{const k=y==="n"?V.z:1;return{az:V[y].az+V.yaw/k,el:V[y].el+V.pitch/k}},mid=()=>{const s=V.split*W;return{o:W/2+(s/2-W/2)*V.side,n:W/2+((s+W)/2-W/2)*V.side}};
+function hold(){const p=Y.n.p;if(p?.w){const a=turn(p.w[0]+8-V.n.az)*V.z,b=turn(p.w[1]-8-V.n.az)*V.z;V.yaw=clamp(V.yaw,Math.min(a,0),Math.max(b,0))}V.pitch=clamp(V.pitch,-30,45)}
+let last=0;
+function tick(t){requestAnimationFrame(tick);const dt=Math.min((t-last)/1e3,.05);last=t;if(!gl||!Y.o.t1||view==="map")return;
+  const e=CALM?1:1-Math.exp(-dt*6),p=pose();
+  for(const y of["o","n"]){const da=turn(p[y][0]-V[y].az),de=p[y][1]-V[y].el;if(Math.abs(da)+Math.abs(de)>.01){V[y].az+=da*e;V[y].el+=de*e;dirty=true}if(Y[y].mix<1){Y[y].mix=Math.min(1,Y[y].mix+dt/.34);dirty=true}}
+  if(Math.abs(p.z-V.z)>.001){V.z+=(p.z-V.z)*e;dirty=true}
+  if(Math.abs(V.fovT-V.fov)>.02){const f0=focal(V.fov);V.fov+=(V.fovT-V.fov)*(V.pin?Math.max(e,CALM?1:.24):e);if(V.pin){const f1=focal(V.fov);V.yaw+=(Math.atan(V.pin[0]/f0)-Math.atan(V.pin[0]/f1))/D;V.pitch-=(Math.atan(V.pin[1]/f0)-Math.atan(V.pin[1]/f1))/D;hold()}dirty=true}
+  if(V.side!==V.sideT){V.side+=(V.sideT-V.side)*e;if(Math.abs(V.sideT-V.side)<.002)V.side=V.sideT;dirty=true}
+  if(!held&&Math.abs(V.vx)>.5){V.yaw+=V.vx*dt;V.vx*=Math.exp(-dt*5);hold();dirty=true}
+  if(V.run){const s=V.run;s.t+=dt;let i=0,q=s.t;while(i<s.k.length-1&&q>s.k[i+1][1]){q-=s.k[i+1][1];i++}if(i>=s.k.length-1){V.split=s.k.at(-1)[0];V.run=null}else{const u=q/s.k[i+1][1],h=u*u*(3-2*u);V.split=s.k[i][0]+(s.k[i+1][0]-s.k[i][0])*h}dirty=true}
+  if(dirty){dirty=false;draw()}}
+function draw(){const px=cv.width/W,f={o:focal(V.fov),n:focal(V.fov)*V.z},s=V.split*W,c=mid(),Q={};
+  gl.viewport(0,0,cv.width,cv.height);
+  ["o","n"].forEach((y,i)=>{const k=Q[y]=frame(cam(y)),s=Y[y],a=s.p0&&s.t0?s.p0:s.p;gl.activeTexture(gl.TEXTURE0+i*2);gl.bindTexture(gl.TEXTURE_2D,s.t0||s.t1);gl.activeTexture(gl.TEXTURE1+i*2);gl.bindTexture(gl.TEXTURE_2D,s.t1);
+    gl.uniformMatrix3fv(U["C"+y],false,[...k.r,...k.u,...k.f]);gl.uniformMatrix3fv(U[`R${y}0`],true,a.R);gl.uniformMatrix3fv(U[`R${y}1`],true,s.p.R);gl.uniform2fv(U[`k${y}0`],a.k||[0,0]);gl.uniform2fv(U[`k${y}1`],s.p.k||[0,0]);gl.uniform1f(U["m"+y],s.mix)});
+  gl.uniform2f(U.size,cv.width,cv.height);gl.uniform2f(U.cx,c.o*px,c.n*px);gl.uniform2f(U.f,f.o*px,f.n*px);gl.uniform1f(U.split,s*px);gl.drawArrays(gl.TRIANGLES,0,3);
+  $("#line").style.transform=`translateX(${s}px)`;$("#line").setAttribute("aria-valuenow",Math.round(V.split*100));$("#lo").style.clipPath=`inset(0 ${W-s}px 0 0)`;$("#ln").style.clipPath=`inset(0 0 0 ${s}px)`;
+  for(const y of["o","n"]){const used=[[0,H-70,W,70]],k=Q[y];for(const m of marks[y]){const d=ray(m.az,m.el),t=dot(d,k.f),x=c[y]+f[y]*dot(d,k.r)/t,v=H/2-f[y]*dot(d,k.u)/t;if(t<.15||x<-80||x>W+80||v<-80||v>H+80){m.e.hidden=true;continue}
+      const w=Math.max(f[y]*m.w*D/t+10,20),h=Math.max(f[y]*m.h*D/t+10,20);m.e.hidden=y==="o"?x-w/2>s-4:x+w/2<s+4;if(m.e.hidden)continue;m.e.style.cssText=`width:${w}px;height:${h}px;transform:translate(${x-w/2}px,${v-h/2}px)`;
+      const L=m.lw||=m.e.firstChild.offsetWidth,l=x-w/2,lx=L<w?l:clamp(clamp(l,(y==="o"?0:s)+5,Math.max((y==="o"?s:W)-L-5,(y==="o"?0:s)+5)),l+w-L,l),hit=q=>used.some(r=>r[0]<q[0]+q[2]&&r[0]+r[2]>q[0]&&r[1]<q[1]+q[3]&&r[1]+r[3]>q[1]),dn=[lx,v+h/2+5,L,26],up=[lx,v-h/2-31,L,26],d1=hit(dn),d2=hit(up);
+      m.e.firstChild.style.transform=`translateX(${lx-l}px)`;m.e.classList.toggle("up",d1&&!d2);m.e.classList.toggle("mute",d1&&d2);if(!(d1&&d2))used.push(d1?up:dn);used.push([x-w/2,v-h/2,w,h])}}
+  const g=cone.getElement()?.querySelector("g");if(g)g.style.transform=`rotate(${cam(V.split>.5?"o":"n").az}deg)`}
+
+/* boxes on the photos */
+const marks={o:[],n:[]};
+function labels(){const s=S[A[cur].s[st].s];
+  for(const y of["o","n"]){const own=seen().filter(m=>m[0]===y),L=own.map(m=>({az:m[1],el:m[2],w:m[3],h:m[4],c:"own"+(m[6]?"":" hand"),t:m[6]?`${m[5]} ${m[6].toFixed(2)}`:"Not detected in this photo"}));
+    for(const m of A[cur].s[st].l)if(m[0]===y)L.push({az:m[1],el:m[2],w:m[3],h:m[4],c:"lm",t:m[5]});
+    if(all)for(const b of s[y].b)if(!own.some(m=>Math.abs(turn(m[1]-b[0]))<Math.max(.7,m[3]*.6)&&Math.abs(m[2]-b[1])<Math.max(.7,m[4]*.6)))L.push({az:b[0],el:b[1],w:b[2],h:b[3],c:"",t:`${b[4]} ${b[5].toFixed(2)}`});
+    marks[y]=L;$("#l"+y).replaceChildren(...L.map(m=>{m.e=document.createElement("div");m.e.className="mk "+m.c;const t=document.createElement("span");t.textContent=m.t;m.e.append(t);return m.e}));$("#y"+y).textContent=day(s[y].t)}dirty=true}
+
+/* moving between alerts and stops */
+const left=()=>{for(let d=1;d<=A.length;d++){const j=(cur+d)%A.length;if(!done[j])return j}return null},span=()=>A[cur].s.length;
+function rest(){const a=A[cur],m=seen().find(m=>!m[8]&&m[0]===(a.type==="ADDED"?"n":"o"));if(V.sideT)return.5;if(!m)return a.type==="ADDED"?.34:.66;const p=pose(),y=m[0],x=.5+Math.tan(turn(m[1]-p[y][0])*D)*focal(p.fov)*(y==="n"?p.z:1)/W;return y==="n"?clamp(x-.09,.1,.34):clamp(x+.09,.66,.9)} // where the line stops: the sign stays in view
+function sweep(wait=0){const home=rest(),far=1-home;if(CALM||V.sideT){V.run=CALM?null:{t:0,k:[[V.split,0],[home,.5]]};if(CALM)V.split=home;dirty=true;return}V.run={t:-wait,k:[[V.split,0],[home,.5],[home,.45],[far,1],[far,.55],[home,1]]}}
+function go(i){cur=(i+A.length)%A.length;const a=A[cur];st=a.off?a.open:done[cur]?a.end:a.open;if(!chose)V.sideT=a.side>1||done[cur]&&a.side?1:0;V.yaw=V.pitch=V.vx=0;V.pin=null;history.replaceState(null,"","#"+a.k);if(view==="map")setView("street");paint();if(Y.o.t1)top_();V.split=.5;V.run=null;return show(true).then(ok=>{if(ok)sweep()})}
+function step(d){const j=clamp(st+d,0,span()-1);if(j===st)return;const cut=!!A[cur].names;st=j;V.yaw=V.pitch=V.vx=0;V.pin=null;V.fovT=pose().fov;paint();show(cut)}
+function judge(v){if(done[cur])return;quiet();said[cur]=v;done[cur]=true;const a=A[cur];st=a.end;if(!chose&&a.side)V.sideT=1;V.yaw=V.pitch=V.vx=0;V.pin=null;V.fovT=pose().fov;paint();top_();show(false).then(ok=>{if(ok)sweep(.7)})}
+$("#prev").onclick=()=>go(cur-1);$("#next").onclick=()=>go(cur+1);$("#back").onclick=()=>step(-1);$("#closer").onclick=()=>step(1);$("#wipe").onclick=()=>{if(V.sideT){V.sideT=0;chose=true;mode()}sweep()};
+
+/* the signs along the road */
+const posts=[];["Reported changes","Dropped by later checks"].forEach((t,z)=>{const g=document.createElement("div");g.className="seg";g.style.flexGrow=A.filter(a=>+!!a.off===z).length;g.innerHTML=`<b>${t}</b>`;A.forEach((a,i)=>{if(+!!a.off!==z)return;const b=document.createElement("button");b.className="st";b.onclick=()=>go(i);g.append(b);posts[i]=b});$("#tl").insertBefore(g,$("#car"))});
+function park(){const r=$("#tl").getBoundingClientRect(),b=posts[cur];$("#car").style.transform=`translateX(${b.offsetLeft+b.parentElement.offsetLeft+b.offsetWidth/2-(b.offsetParent===$("#tl")?b.parentElement.offsetLeft:0)}px)`}
+const word=a=>a.type==="ADDED"?"New in 2025":a.type==="REMOVED"?"Gone in 2025":"Changed in 2025",result=a=>a.ok===null?"undecided":a.ok?"right":"wrong";
+function line_(){posts.forEach((b,i)=>{const a=A[i];b.classList.toggle("on",i===cur&&view==="street");b.innerHTML=icon(sign(a))+(done[i]&&!a.off?`<i style="--c:var(--color-${a.ok===null?"muted":a.ok?"yes":"no"})">${mark(a)}</i>`:"");b.title=a.off?`Dropped: ${sign(a)}`:`${word(a)}: ${sign(a)}`;b.setAttribute("aria-label",`Alert ${i+1}. ${b.title}${done[i]&&!a.off?`, ${result(a)}`:""}`);i===cur?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});park()}
+
+/* map: small beside the photo, or the whole stage with every sign */
+let area=0,test=false,late=false,picked=null;                                // the two switches of the map: visibility test, later checks
+const map=L.map("map",{zoomSnap:.25,maxZoom:21,zoomControl:false,scrollWheelZoom:false,fadeAnimation:!CALM,zoomAnimation:!CALM}).setView(A[0].p,18);map.attributionControl.setPrefix(false).addAttribution("© OpenStreetMap contributors");
+const RW={motorway:11,trunk:11,primary:10,secondary:9,tertiary:8,residential:5,unclassified:5,living_street:4.5},group=L.layerGroup,raw=e=>e[4]&&e[5]?e[2]==="REPLACED"?"REPLACED":"KEPT":e[4]?"REMOVED":"ADDED",alert_=e=>e[2]!=="KEPT"&&e[2]!=="UNVERIFIED",cut_=e=>late&&alert_(e)&&e[8]!==1,kind=e=>cut_(e)?"UNVERIFIED":test?e[2]:raw(e),NAME={ADDED:"New in 2025",REMOVED:"Gone in 2025",REPLACED:"Changed type",UNVERIFIED:"Not verified",KEPT:"Same in both years"};
+const roads=M.map(a=>group(a.roads.map(([c,p])=>L.polyline(p,{className:"rd",weight:RW[c]||2.5,interactive:false})))),drives=M.map(a=>group(a.tracks.map(([y,p])=>L.polyline(p,{className:"r"+y,weight:y==="o"?7:2.5,interactive:false})))),
+dots=M.map((a,i)=>a.ev.map((e,j)=>L.circleMarker([e[0],e[1]],{radius:6,className:"pin",fillOpacity:1}).bindTooltip("").on("click",()=>{picked=picked===e?null:e;paint()}))),spots=dots.map(g=>group(g)),
+twin=A.map((a,i)=>A.some((b,j)=>j!==i&&b.s[0].s===a.s[0].s)?(A.findIndex(b=>b.s[0].s===a.s[0].s)===i?-1:1):0),
+signs=A.map((a,i)=>L.marker(a.p,{title:`${word(a)}: ${sign(a)}`,zIndexOffset:500,icon:L.divIcon({className:"sg",iconSize:[34,34],iconAnchor:[17-twin[i]*18,17],html:icon(sign(a))})}).on("click",()=>{if(view==="map")go(i)})),
+fixed=(c,n,z,h)=>L.marker(A[0].p,{interactive:false,keyboard:false,zIndexOffset:z,icon:L.divIcon({className:c,iconSize:[n,n],html:`<svg viewBox="${-n/2} ${-n/2} ${n} ${n}" width="${n}" height="${n}">${h}</svg>`})}),
+cone=fixed("cone",90,-1000,'<g><path d="M0 0L-25 -36A44 44 0 0 1 25 -36Z"/></g>'),dot_=fixed("dot",18,1000,'<circle r="6.5"/>');
+const diff=z=>M[z].ev.filter(e=>raw(e)!=="KEPT").length,hits=z=>M[z].ev.filter(e=>alert_(e)&&!cut_(e)).length,sum=f=>M.reduce((s,_,z)=>s+f(z),0);
+function chart(){const big=view==="map",z=big?area:A[cur].area,put=(l,on)=>on?l.addTo(map):l.remove();
+  M.forEach((_,i)=>{put(roads[i],i===z);put(drives[i],big&&i===z);put(spots[i],big&&i===z)});A.forEach((a,i)=>put(signs[i],big?test&&a.area===z&&!(late&&a.off):i===cur));put(cone,!big);put(dot_,!big);
+  if(!big){const q=A[cur].s[st];const c=S[q.s].p,far=map.distance(c,q.p);signs[cur].setLatLng(q.p);cone.setLatLng(c);dot_.setLatLng(c);map.setView(c,clamp(Math.floor(4*(18+Math.log2(.32*map.getSize().x*.5575/Math.max(far,1))))/4,17.5,19.5),{animate:false});return}
+  A.forEach((a,i)=>signs[i].setLatLng(a.p));
+  dots[z].forEach((d,i)=>{const e=M[z].ev[i],k=kind(e),iconed=test&&e[7]>=0&&!cut_(e);d.setRadius(k==="KEPT"?4:test&&!alert_(e)?4.5:6.5).setTooltipContent(`${NAME[k]}: ${e[3]}`);const el=d.getElement();if(el){el.setAttribute("class",`pin leaflet-interactive ${k}${picked===e?" on":""}`);el.style.display=iconed?"none":""}if(k!=="KEPT")d.bringToFront()});if(picked)dots[z][M[z].ev.indexOf(picked)]?.setRadius(9).bringToFront();
+  $("#areas").innerHTML=M.map((a,i)=>`<button aria-pressed="${i===area}">${a.name}<small>${test?hits(i):diff(i)}</small></button>`).join("");[...$("#areas").children].forEach((b,i)=>b.onclick=()=>{area=i;picked=null;paint();fit()});
+  $("#legend").innerHTML=(test?["UNVERIFIED","KEPT"]:["REMOVED","ADDED","REPLACED","KEPT"]).filter(k=>M[z].ev.some(e=>kind(e)===k)).map(k=>`<li><i style="--c:var(--color-${k})"></i>${NAME[k]}</li>`).join("")+`<li><i class="ln" style="--c:color-mix(in oklab,var(--color-KEPT),var(--sign-white) 50%)"></i>Drives in 2023</li><li><i class="ln" style="--c:var(--color-accent)"></i>Drives in 2025</li>`}
+const phone=matchMedia("(max-width:1000px)"),fit=()=>map.fitBounds(L.latLngBounds(M[area].ev.map(e=>[e[0],e[1]])),{paddingTopLeft:phone.matches?[14,58]:[56,70],paddingBottomRight:phone.matches?[14,104]:[56,40],animate:false}),
+top_=()=>{if(phone.matches)scrollTo({top:$(".plate").offsetHeight+16,behavior:CALM?"auto":"smooth"})};
+function setView(v){view=v;app.dataset.view=v;map.invalidateSize({animate:false});map.scrollWheelZoom[v==="map"?"enable":"disable"]();if(v==="map"){area=A[cur].area;picked=null;history.replaceState(null,"","#map");paint();fit()}else{dirty=true}}
+$("#grow").onclick=$("#t1").onclick=()=>setView("map");$("#t0").onclick=()=>{if(view==="map"){setView("street");history.replaceState(null,"","#"+A[cur].k);paint();dirty=true}};
+
+/* panel */
+function facts(a){if(a.type==="REPLACED")return`In 2023 the program read “${a.old.name}” here in ${photos(a.old.n)}. In 2025 it read “${a.new.name}” in ${photos(a.new.n)}.`;const[x,y]=a.old?["2023","2025"]:["2025","2023"];return`Found in ${photos((a.old||a.new).n)} from ${x}. In ${y}, ${photos(a.seen)} looked at this spot and showed no such sign.`}
+const agree=i=>said[i]!==null&&said[i]===(A[i].ok===null?"u":A[i].ok?"r":"w"),times=n=>n===1?"once":n===2?"twice":`${n}\u00a0times`;
+function tally(){const n=done.filter((x,i)=>x&&!A[i].off).length,j=said.filter(x=>x!==null).length,g=A.filter((_,i)=>agree(i)).length;return`${n} of ${live} done.${j?` You judged ${j} and agreed with our checker ${g?times(g):"on none"}.`:""}`}
+function card(){const a=A[cur],s=S[a.s[st].s],n=done[cur],src=`<p class="src">Photos by Mapillary contributors: <a href="${LINK+s.o.i}" target="_blank" rel="noopener">2023</a>, <a href="${LINK+s.n.i}" target="_blank" rel="noopener">2025</a>.</p>`;
+  const head=`<div class="hd">${a.type==="REPLACED"?`<div class="two">${icon(a.old.name)}${icon(a.new.name)}</div>`:icon(sign(a))}<div><h2>${a.off?"Not reported any more":word(a)}</h2><p>${a.type==="REPLACED"?`${a.old.name}, then ${a.new.name.toLowerCase()}`:sign(a)}, ${M[a.area].name}</p></div></div><p>${facts(a)}</p>`;
+  if(a.off){const k=A.findIndex((b,i)=>i>cur&&b.off);return head+`<div class="res no"><h3>${NO}What went wrong</h3><p>${a.why}</p>${a.names?`<button class="lnk" id="other">${st?"Back to the photos compared":"See the right place"}</button>`:""}</div><div class="res yes"><h3>${YES}What stops it now</h3><p>${a.fix}</p></div><button class="main" id="on">${k<0?"See the map":"Next mistake"}</button>${src}`}
+  if(!n)return head+`<div class="ask"><h3>Is this alert right?</h3><div class="pick"><button data-v="r">${YES}Right</button><button data-v="w">${NO}Wrong</button><button data-v="u">${ASK}Can’t tell</button></div><button class="lnk" data-v="">Show the answer</button></div>${src}`;
+  const v={r:"right",w:"wrong",u:"you can’t tell"}[said[cur]];
+  return head+`<div class="res ${a.ok===null?"":a.ok?"yes":"no"}"><h3>${mark(a)}${a.ok===null?"Our checker could not decide":a.ok?"The alert is right":"Counted as wrong for now"}</h3>${v?`<p>You said ${v}.</p>`:""}<p>${a.why}</p></div><button class="main" id="on">${left()===null?"See the result":"Next alert"}</button><p class="sub">${tally()}</p>${src}`}
+function finish(){const L=A.filter(a=>!a.off),g=A.filter((_,i)=>agree(i)).length,j=said.filter(x=>x!==null).length;$("#body").innerHTML=`<h2>All ${live} are done</h2><p>By our check, ${L.filter(a=>a.ok).length} of these ${live} changes are real.</p><p>The first version of the program raised ${N.alerts} alerts in three areas. A person could check ${N.checked} of them, and ${N.right} were right.</p>${j?`<p>You judged ${j} and agreed with our checker ${g?times(g):"on none"}.</p>`:""}<button class="main" id="mp">See the mistakes it no longer makes</button><button class="lnk" id="re">Start again</button>`;
+  $("#body").scrollTop=0;top_();$("#mp").onclick=()=>go(A.findIndex(a=>a.off));$("#re").onclick=()=>{A.forEach((a,i)=>{said[i]=null;done[i]=!!a.off});go(0)};$("#mp").focus({preventScroll:true})}
+function reasons(e){const y=e[4]?"2025":"2023",[n,weak,near,strong]=e[6],r=[];if(n===0)r.push(`No ${y} photo had a clear look at this spot.`);else if(n<3)r.push(`Only ${photos(n)} from ${y} had a clear look at this spot. We ask for at least 3.`);if(weak)r.push(`The detector picked up a faint sign here in ${y}.`);if(near)r.push(`Another sign was found close to this spot in ${y}.`);if(!strong)r.push("The sign was seen in too few photos, or its position is too uncertain.");return`<ul>${r.map(x=>`<li>${x}</li>`).join("")}</ul>`}
+function tip(){const e=picked;if(!e)return`<p class="tip sub">${test?"Click a sign to look at the photos, or a dot to see why it was not reported.":"Click a dot to see what the program found there."}</p>`;const k=e[2],[x,y]=e[4]?["2023","2025"]:["2025","2023"],n=e[4]||e[5],go_=e[7]>=0?`<button class="lnk" data-go="${e[7]}">Look at the photos</button>`:"";
+  if(cut_(e))return`<div class="tip"><h3>${e[3]}</h3><p>${e[8]===2?"The first version reported this sign, and it was right. With the corrected photo positions the program is not sure enough, so it does not report it any more.":"The first version reported this sign. A later check drops it."}</p>${go_}</div>`;
+  return`<div class="tip"><h3>${e[3]}</h3>${e[4]&&e[5]&&k==="KEPT"?`<p>Found in ${photos(e[4])} from 2023 and ${photos(e[5])} from 2025, at the same place.</p>`:k==="REPLACED"?`<p>Two different signs at the same place.</p>`:`<p>Found in ${photos(n)} from ${x}, but not in ${y}.</p>${k==="UNVERIFIED"?`<p>The visibility test does not report it:</p>${reasons(e)}`:"<p>It passes the visibility test.</p>"}`}${go_}</div>`}
+let shown=null;
+function count(n){const e=$("#num"),a=shown??n,t0=performance.now();shown=n;if(!e)return;if(CALM||a===n){e.textContent=n;return}const f=t=>{const u=clamp((t-t0)/700,0,1),v=1-(1-u)**3;if(!e.isConnected)return;e.textContent=Math.round(a+(n-a)*v);if(u<1)requestAnimationFrame(f)};e.textContent=a;requestAnimationFrame(f)}
+function mapcard(){return`<h2><span id="num" class="num"></span> ${test?"alerts":"differences"}</h2><p>${late?"This is what the program reports today. We built these checks on the same roads, so the drop is not a fair test of them.":test?"Only these have enough clear photos to report a change. The other differences stay on the map as not verified.":"Comparing the two maps sign by sign gives this many differences in three areas. For most of them, the other year’s photos had no clear look at the spot or showed a faint sign."}</p><button class="sw1" role="switch" id="sw" aria-checked="${test}"><b>Visibility test</b><small>A change needs at least 3 photos that looked at the spot and showed no sign.</small><i></i></button><button class="sw1" role="switch" id="sw2" aria-checked="${late}"><b>Later checks</b><small>Skip photos with a wrong position, look a second time, and match 360° photos by what they show.</small><i></i></button>${tip()}`}
+function paint(){const big=view==="map",P=$("#body");$("#t0").setAttribute("aria-selected",!big);$("#t1").setAttribute("aria-selected",big);line_();chart();
+  if(big){const had=["sw","sw2"].find(i=>document.activeElement?.id===i);P.innerHTML=mapcard();count(sum(test?hits:diff));$("#sw").onclick=()=>{test=!test;late=false;picked=null;paint()};$("#sw2").onclick=()=>{late=!late;test=test||late;picked=null;paint()};if(had)$("#"+had).focus();P.querySelector("[data-go]")?.addEventListener("click",e=>go(+e.currentTarget.dataset.go));return}
+  P.innerHTML=card();P.scrollTop=0;P.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>judge(b.dataset.v||null));const on=$("#on");if(on){on.onclick=()=>{if(A[cur].off){const k=A.findIndex((b,i)=>i>cur&&b.off);k<0?setView("map"):go(k)}else{const j=left();j===null?finish():go(j)}};if(!A[cur].off){on.focus({preventScroll:true});if(!phone.matches)on.scrollIntoView({block:"nearest"})}}
+  const o=$("#other");if(o)o.onclick=()=>step(st?-1:1);const n=span(),a=A[cur];$("#stop").textContent=a.names?a.names[st]:`Photo ${st+1} of ${n}`;$("#back").disabled=st===0;$("#closer").disabled=st>=n-1;$("#all").setAttribute("aria-pressed",all);mode()}
+
+/* tools */
+const mode=()=>document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.m===V.sideT));
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{chose=true;V.sideT=+b.dataset.m;V.run=CALM?null:{t:0,k:[[V.split,0],[.5,.4]]};if(CALM)V.split=.5;V.fovT=pose().fov;dirty=true;mode()});
+function zoom(k,x=null,y=null){V.fovT=clamp(V.fovT*k,8,90);const c=mid();V.pin=x===null?null:[x-(x<V.split*W?c.o:c.n),y-H/2];dirty=true}
+const Z=document.querySelectorAll("#zoom button");Z[0].onclick=()=>zoom(.7);Z[1].onclick=()=>zoom(1.43);Z[2].onclick=()=>{V.yaw=V.pitch=V.vx=0;V.pin=null;V.fovT=pose().fov;dirty=true};$("#all").onclick=()=>{all=!all;$("#all").setAttribute("aria-pressed",all);labels()};
+$("#ab").onclick=()=>$("#about").showModal();
+
+/* hands on the photo */
+let held=null;const pts=new Map(),quiet=()=>$("#hint").classList.add("off"),at=e=>{const r=stage.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+stage.addEventListener("pointerdown",e=>{if(view==="map"||e.target.closest("button,.map,.tool,a"))return;pts.set(e.pointerId,e);const line=!!e.target.closest(".line");held={line,x:e.clientX,y:e.clientY,t:e.timeStamp};V.vx=0;V.run=null;stage.classList.add("held");stage.setPointerCapture(e.pointerId);setTimeout(quiet,1500)});
+stage.addEventListener("pointermove",e=>{if(!held||!pts.has(e.pointerId))return;
+  if(pts.size===2){const[a,b]=[...pts.values()],d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);pts.set(e.pointerId,e);const[c,d]=[...pts.values()],p=at(c),q=at(d);zoom(d0/Math.hypot(c.clientX-d.clientX,c.clientY-d.clientY),(p[0]+q[0])/2,(p[1]+q[1])/2);return}
+  pts.set(e.pointerId,e);if(held.line)V.split=clamp(at(e)[0]/W,.02,.98);else{const k=1/focal(V.fov)/D,dx=e.clientX-held.x,dy=e.clientY-held.y,dt=Math.max(e.timeStamp-held.t,8);V.pin=null;V.yaw-=dx*k;V.pitch+=dy*k;hold();V.vx=CALM?0:.6*V.vx-.4*dx*k/dt*1e3}held.x=e.clientX;held.y=e.clientY;held.t=e.timeStamp;dirty=true});
+const drop=e=>{pts.delete(e.pointerId);if(pts.size)return;if(held&&e.timeStamp-held.t>90)V.vx=0;held=null;stage.classList.remove("held")};stage.addEventListener("pointerup",drop);stage.addEventListener("pointercancel",drop);
+stage.addEventListener("wheel",e=>{if(view==="map"||e.target.closest(".map"))return;e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-60,60)*.005),...at(e))},{passive:false});
+stage.addEventListener("dblclick",e=>{if(view==="map"||e.target.closest("button,.map,.tool,.line"))return;zoom(.45,...at(e))});
+$("#line").addEventListener("keydown",e=>{const d={ArrowLeft:-.04,ArrowRight:.04}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();V.run=null;V.split=clamp(V.split+d,.02,.98);dirty=true});
+addEventListener("keydown",e=>{if($("#about").open||e.altKey||e.metaKey||e.ctrlKey||e.target.closest("#map"))return;const k=e.key.toLowerCase(),f={arrowright:()=>go(cur+1),arrowleft:()=>go(cur-1),arrowup:()=>step(1),arrowdown:()=>step(-1),1:()=>judge("r"),2:()=>judge("w"),3:()=>judge("u"),b:()=>$("#all").click()}[k];
+  if(k==="m")setView(view==="map"?"street":"map"),view==="street"&&$("#t0").focus(),paint();else if(k==="escape"&&view==="map")$("#t0").click();else if(k===" "&&view==="street"&&!e.target.closest("button,a,summary")){e.preventDefault();$("#wipe").click()}else if(f&&view==="street"){e.preventDefault();f()}});
+new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;const r=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*r);cv.height=Math.round(H*r);dirty=true;park();map.invalidateSize({animate:false})}).observe(stage);
+document.fonts?.addEventListener("loadingdone",()=>{for(const y of["o","n"])for(const m of marks[y])m.lw=0;dirty=true;park()}); // the page does not wait for its font
+
+const h=location.hash.slice(1),first=A.findIndex(a=>a.k===h||a.also===h);
+go(Math.max(first,0));if(h==="map")setView("map");requestAnimationFrame(tick);setTimeout(quiet,12000);
+</script>
+</body>
+</html>
