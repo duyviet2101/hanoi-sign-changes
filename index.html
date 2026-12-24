@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Did a sign change here?</title>
-<meta name="description" content="Street photos of phố Cổ Mai in Hanoi from July 2024 and August 2025, side by side. Find the traffic signs that changed, then see what our program found.">
+<title>Sign changes on phố Cổ Mai</title>
+<meta name="description" content="Street photos of phố Cổ Mai in Hanoi from July 2024 and August 2025, side by side, with the traffic signs that our program found and the changes it reports.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23c8202b'/><path d='M7 13h18v6H7z' fill='white'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="leaflet.css">
 <style>
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full
- * idea: "drive one street in two years and beat the program" · vibe: "the page is furnished with the road's own signs"
+ * idea: "drive one street in two years and see what the program finds" · vibe: "the page is furnished with the road's own signs"
  * paper: oklch(97.5% 0.006 250) · accent: oklch(84% 0.165 88) · display: Overpass · body: Overpass
- * nav: the street itself, to scale, with its signs on posts · signature: two years of the same street, wiped and then side by side · states: loading, no photo, no WebGL, asked, answered, all answered, driving
+ * nav: the street itself, to scale, with its signs on posts · signature: two years of the same street, wiped and then side by side · states: loading, no photo, no WebGL, stop, whole street, driving
  * axes: light/grotesk/chromatic-yellow · posture: Committed, guide-sign blue is a surface · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V4 · weakest: E, many stops close together on the street; the posts are spread and tied to their place by a line */
 :root{
@@ -51,7 +51,6 @@ a{color:var(--color-plate)}
 .mk.up span{top:auto;bottom:calc(100% + 5px)}.mk.mute span{display:none}
 .mk.own{border-width:4px;border-color:var(--color-accent);z-index:2}.mk.own span{left:-4px;background:var(--color-accent);color:var(--color-accent-ink)}
 .mk.hand,.mk.gone{border-style:dashed;z-index:1}.mk.gone{border-width:3px}.mk.gone span{background:var(--shade);color:var(--color-road-ink)}
-.mk.here{border:3px dashed var(--color-accent);border-radius:50%}.mk.here span{display:none}
 .line{position:absolute;top:0;bottom:0;left:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;will-change:transform}
 .line::before{content:"";position:absolute;inset:0 20px;background:var(--sign-white);box-shadow:0 0 0 1px var(--shade-2)}
 .line i{position:absolute;left:50%;top:74%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--color-accent);color:var(--color-accent-ink);display:grid;place-items:center;box-shadow:0 2px 10px var(--shade-2);transition:transform var(--fast),opacity var(--fast)}
@@ -101,11 +100,6 @@ a{color:var(--color-plate)}
 .body{overflow:auto;flex:1;margin-top:12px;padding:10px 24px 26px;scrollbar-width:thin}
 .body h2{font-size:27px;letter-spacing:-.01em;font-weight:800}.body h3{font-size:19px}.sub{color:var(--color-muted);font-size:15px}
 .hd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-bottom:14px}.hd svg{width:68px;height:68px}.hd .two{display:flex}.hd .two svg{width:52px;height:52px}.hd .two svg+svg{margin-left:-8px}.hd p{font-size:18px;font-weight:600;line-height:1.3;margin-top:3px}
-.ask{margin-top:20px;padding-top:18px;border-top:1px solid var(--color-rule)}
-.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 8px}
-.pick button{height:80px;border-radius:8px;border:2px solid var(--color-rule);background:var(--sign-white);display:grid;place-content:center;justify-items:center;gap:6px;font-weight:700;transition:transform var(--fast),border-color var(--fast)}
-.pick button svg{width:44px;height:24px;color:var(--color-plate)}
-.pick button:hover{border-color:var(--color-plate)}.pick button:active{transform:scale(.97)}
 .lnk{font-weight:600;color:var(--color-plate);text-decoration:underline;text-underline-offset:4px;min-height:36px}
 .res{border-radius:10px;padding:16px 18px 14px;margin-top:18px;background:var(--color-open)}.res.yes{background:var(--color-right)}.res.no{background:var(--color-wrong)}
 .res h3{display:flex;gap:10px;align-items:center}.res h3 svg{width:22px;height:22px;flex:none;margin-top:-3px}.res.yes h3 svg{color:var(--color-yes)}.res.no h3 svg{color:var(--color-no)}.res p{margin-top:6px}
@@ -117,19 +111,19 @@ a{color:var(--color-plate)}
 .sw1 i::after{content:"";position:absolute;width:28px;height:28px;border-radius:50%;background:var(--sign-white);top:4px;left:4px;transition:transform var(--slow) var(--ease)}
 .sw1[aria-checked=true] i{background:var(--color-plate)}.sw1[aria-checked=true] i::after{transform:translateX(26px)}
 .num{font-variant-numeric:tabular-nums}.body h2+p,.body>p+p{margin-top:8px}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.vs div{background:var(--color-paper-2);border-radius:10px;padding:14px 16px 10px}.vs b{display:block;font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.vs span{font-weight:600}
+.vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.vs div{background:var(--color-paper-2);border-radius:10px;padding:14px 14px 10px}.vs b{display:block;font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.vs span{font-weight:600}
 .tip{margin-top:18px;scroll-margin-bottom:24px}.tip h3{margin-bottom:4px}.tip ul{list-style:disc;padding-left:20px;margin-top:4px}.tip .lnk{margin-top:4px}
 dialog{border:0;border-radius:12px;padding:30px 34px 0;max-width:660px;width:calc(100% - 32px);max-height:calc(100dvh - 48px);color:var(--color-ink);background:var(--color-paper)}dialog::backdrop{background:var(--shade)}
 dialog h2{font-size:26px;outline:0;box-shadow:none;margin-bottom:6px}dialog h3{font-size:18px;margin:20px 0 4px}dialog p+p,dialog ul+p,dialog p+ul{margin-top:8px}dialog form{position:sticky;bottom:0;background:var(--color-paper);padding:12px 0 20px;margin-top:8px}dialog ul{list-style:disc;padding-left:20px;display:grid;gap:4px}dialog .x{height:44px;padding:2px 20px 0;border-radius:8px;background:var(--color-plate);color:var(--color-plate-ink);font-weight:600}
 
-@media(max-height:760px) and (min-width:1001px){.plate{padding:16px 22px 10px}.plate h1{font-size:25px}.plate p{margin-top:4px}.body{margin-top:8px;padding-top:8px}.hd svg{width:56px;height:56px}.pick button{height:66px}}
+@media(max-height:760px) and (min-width:1001px){.plate{padding:16px 22px 10px}.plate h1{font-size:25px}.plate p{margin-top:4px}.body{margin-top:8px;padding-top:8px}.hd svg{width:56px;height:56px}}
 @media(max-width:1000px){
   .keys{display:none}
   .app{height:auto;min-height:100dvh;display:flex;flex-direction:column}
   .panel{display:contents}.plate{order:1;margin:8px;padding:15px 20px 10px}.plate h1{font-size:24px}.plate p{margin-top:4px;font-size:15px}.plate button{margin-top:2px}
   .stage{order:2;position:sticky;top:0;z-index:3;height:46dvh;min-height:300px;flex:none}.strip{order:3;grid-template-columns:minmax(0,1fr);padding:10px 12px 8px}.tabs{order:4;margin:12px 16px 0}.body{order:5;flex:1 0 auto;overflow:visible;margin:0;padding:18px 16px 26px}
   .go{padding:0;justify-content:space-between}.go button{height:42px}#play{flex:1}.tl{height:86px}
-  .hd{margin-bottom:10px}.hd svg{width:56px;height:56px}.hd .two svg{width:44px;height:44px}.ask{margin-top:14px;padding-top:12px}.pick{margin-top:8px}.pick button{height:66px}
+  .hd{margin-bottom:10px}.hd svg{width:56px;height:56px}.hd .two svg{width:44px;height:44px}
   .st{width:22px;height:24px;margin-left:-11px}.st>svg{left:0;top:0;width:22px;height:22px}.st::before{height:26px;left:-2px;right:-2px;top:-2px;border-radius:6px}.st i{width:14px;height:14px;right:-5px;top:-6px}.st i svg{width:8px;height:8px}
   .car{width:32px;height:17px;margin-left:-16px;top:45px}.tk{font-size:12px}
   .yr{font-size:15px;padding:9px 10px 6px;top:10px}.yr.o{right:27px}.yr.n{left:27px}#near{left:8px;bottom:8px}#near p{min-width:74px;padding-inline:2px}#mode{right:8px;bottom:8px}#mode button{padding-inline:9px}#zoom{top:auto;bottom:62px;right:8px}#zoom button:nth-child(-n+3){display:none}.hint{top:56px;font-size:15px}.hint span{display:none}.mk span{font-size:13px;padding-inline:6px}
@@ -148,7 +142,7 @@ dialog h2{font-size:26px;outline:0;box-shadow:none;margin-bottom:6px}dialog h3{f
     <div class="tool" id="zoom"><button aria-label="Zoom in" title="Zoom in"><svg class="li" width="18" height="18"><path d="M9 2v14M2 9h14"/></svg></button><button aria-label="Zoom out" title="Zoom out"><svg class="li" width="18" height="18"><path d="M2 9h14"/></svg></button><button aria-label="Look at the spot again" title="Look at the spot again"><svg class="li" width="20" height="20"><circle cx="10" cy="10" r="5"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4"/></svg></button><button id="all" aria-pressed="false" aria-label="Show every sign the detector found" title="Show every sign the detector found"><svg class="li" width="20" height="20"><path d="M2 6V2h4M14 2h4v4M18 14v4h-4M6 18H2v-4M7 7h6v6H7z"/></svg></button></div>
     <div class="tool" id="near" role="group" aria-label="Distance to the spot"><button id="back" aria-label="Step back" title="Step back"><svg class="li" width="18" height="18"><path d="M3 7l6 6 6-6"/></svg></button><p id="stop"></p><button id="closer" aria-label="Drive closer" title="Drive closer"><svg class="li" width="18" height="18"><path d="M3 11l6-6 6 6"/></svg></button><button id="wipe" aria-label="Play the change again" title="Play the change again"><svg class="li" width="20" height="20"><path d="M16.500 10a6.500 6.500 0 1 1-2-4.700M16.500 2v4h-4"/></svg></button></div>
     <div class="tool" id="mode" role="group" aria-label="How to compare"><button data-m="1">Side by side</button><button data-m="0">Slide</button></div>
-    <p class="hint" id="hint">The circle marks the same spot in both years. <span>Drag to look around.</span></p>
+    <p class="hint" id="hint">Drag to look around. <span>Scroll to zoom.</span></p>
     <div class="map" id="mapbox"><div id="map" role="region" aria-label="Map of the signs"></div><ul class="legend" id="legend"></ul></div>
   </main>
   <nav class="strip" aria-label="Stops along the street">
@@ -156,26 +150,26 @@ dialog h2{font-size:26px;outline:0;box-shadow:none;margin-bottom:6px}dialog h3{f
     <div class="tl" id="tl"><svg id="road" aria-hidden="true"></svg><svg class="car" id="car" viewBox="0 0 46 24" aria-hidden="true"><rect class="y" width="46" height="24" rx="7"/><path class="k" d="M29 4q6 8 0 16h-5q3-8 0-16zM11 5q-4 7 0 14h3q-2-7 0-14z"/></svg></div>
   </nav>
   <aside class="panel">
-    <header class="plate"><h1>Did a sign change here?</h1><p>One street in Hanoi, photographed in July 2024 and in August 2025. Look at each stop, then see what our program found.</p><button id="ab">How it works</button></header>
+    <header class="plate"><h1>Sign changes on phố Cổ Mai</h1><p>One street in Hanoi, photographed in July 2024 and in August 2025. Our program compares the two years and reports the traffic signs that changed.</p><button id="ab">How it works</button></header>
     <div class="tabs" role="tablist"><button role="tab" id="t0" aria-controls="body">Drive the street</button><button role="tab" id="t1" aria-controls="body">See the map</button></div>
     <section class="body" id="body" role="tabpanel" aria-live="polite"></section>
   </aside>
 </div>
 <dialog id="about" aria-labelledby="abh"><h2 id="abh" tabindex="-1">How it works</h2><p>We compare 1,091 street photos of phố Cổ Mai in Hanoi, taken on 21 July 2024 and 12 August 2025 along the same 1.9&nbsp;km.</p>
 <ul><li>A detector finds the traffic signs in every photo and names their type.</li><li>The program puts the signs on a map, one map for each year, and compares the two.</li><li>A difference counts as a change only if at least 3 photos of the other year had a clear look at the spot and showed no sign.</li></ul>
-<h3>How good is it?</h3><p>We went along the whole street by eye and found 9 changes. In the first test the program reported 5 changes: 2 right, 3 wrong. Then we added three rules. Now it reports 5: 4 are right, 1 is wrong. It still misses 5 of the 9.</p>
+<h3>How good is it?</h3><p>We went along the whole street by eye and found 9 changes. In the first test the program reported 5 changes: 2 right, 3 wrong. Then we added four rules. Now it reports 7: 6 right, 1 wrong. It still misses 3 of the 9.</p>
 <p>We made the rules after seeing this street, so this is not a fair test of them. The changes were judged by an AI assistant (Claude). A person still has to confirm them.</p>
 <h3>Only on the map</h3><p>We picked stops with clear photos. Two reports are only on the map: a second 10-ton limit, really gone but with a wrong name in the program, and a no-stopping sign in deep shade that the program wrongly calls new.</p>
-<div class="keys"><h3>Keys</h3><p>Left and right change the stop. Up and down move along the road. 1 and 2 answer. Space plays the change again, B shows every sign the detector found, D drives, M opens the map.</p></div>
+<div class="keys"><h3>Keys</h3><p>Left and right change the stop. Up and down move along the road. Space plays the change again, B shows every sign the detector found, D drives, M opens the map.</p></div>
 <h3>Credits</h3><p>Photos: Mapillary contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. We cut them to the part around the sign, made dark ones lighter and blurred numbers on vehicles, walls and boards. Map: © OpenStreetMap contributors. Course project, COMP3040/5030 Computer Vision, VinUniversity.</p><form method="dialog"><button class="x">Close</button></form></dialog>
 <noscript>This page needs JavaScript to show the street photos.</noscript>
-<script src="leaflet.js"></script><script src="data.js?v=608ae108"></script>
+<script src="leaflet.js"></script><script src="data.js?v=33574af3"></script>
 <script>
 const {stops:A,street:T,signs:EV}=DATA,$=s=>document.querySelector(s),D=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),turn=a=>((a+180)%360+360)%360-180;
 const CALM=matchMedia("(prefers-reduced-motion:reduce)").matches,phone=matchMedia("(max-width:1000px)"),LINK="https://www.mapillary.com/app/?focus=photo&pKey=",app=$("#app"),stage=$("#stage"),tl=$("#tl");
 const day=t=>new Date(t).toLocaleDateString("en-GB",{timeZone:"Asia/Ho_Chi_Minh",day:"numeric",month:"short",year:"numeric"}),photos=n=>`${n}\u00a0photo${n===1?"":"s"}`;
 let cur=0,st=0,view="street",all=false,pair=true;                               // stop on the street, photo pair of the stop, street or map, every box, two halves or one picture with a line
-const said=A.map(()=>null),done=A.map(()=>false),same=a=>a.type==="KEPT";       // a.type: what happened to the sign; a.got: what the program says; a.ok: the two agree
+const same=a=>a.type==="KEPT";                                                  // a.type: what happened to the sign; a.got: what the program says; a.ok: the two agree
 
 /* road signs, drawn by type */
 const disc='<circle class="b" cx="20" cy="20" r="19"/>',sq='<rect class="b" x="1" y="1" width="38" height="38" rx="4"/>',ring='<circle class="w" cx="20" cy="20" r="19"/><circle class="sr" cx="20" cy="20" r="16.5" stroke-width="5"/>',slash='<path class="sr" stroke-width="4.5" d="M9 9l22 22"/>',
@@ -228,7 +222,7 @@ async function show(cut){const k=++token,s=now();if(!gl)return false;if(cut)stag
 function ahead(){for(const q of A[cur].s)for(const y of"on")load(q[y].f,false);const c=A[cur].s[st+1],n=A[(cur+1)%A.length].s[0];for(const q of[c,n])if(q)for(const y of"on"){load(q[y].f,false);fetch(`photo/${q[y].f}.webp`).catch(()=>{})}}
 
 /* where to look: the spot itself is in the middle of both years, at the same size */
-function pose(){const s=now(),b=s.m.filter(m=>m[6]).map(m=>Math.max(m[3],m[4])*(m[0]==="n"?s.z:1));return{o:s.a.slice(0,2),n:s.a.slice(2),z:s.z,fov:done[cur]?clamp(15*Math.max(...b,1.2),24,42):54}}
+function pose(){const s=now(),b=s.m.filter(m=>m[6]).map(m=>Math.max(m[3],m[4])*(m[0]==="n"?s.z:1));return{o:s.a.slice(0,2),n:s.a.slice(2),z:s.z,fov:clamp(15*Math.max(...b,1.2),24,42)}}
 function settle(){const p=pose();for(const y of["o","n"]){V[y].az=p[y][0];V[y].el=p[y][1]}V.z=p.z;V.fov=V.fovT=p.fov}
 const focal=v=>Math.max(W,H*1.35)/2/Math.tan(v*D/2),cam=y=>{const k=y==="n"?V.z:1;return{az:V[y].az+V.yaw/k,el:V[y].el+V.pitch/k}},mid=()=>{const s=V.split*W;return{o:W/2+(s/2-W/2)*V.side,n:W/2+((s+W)/2-W/2)*V.side}};
 function hold(){for(const y of["o","n"]){const p=Y[y].p;if(!p)continue;const k=y==="n"?V.z:1,f=focal(V.fov)*k,h=Math.atan(W/(V.sideT?4:2)/f)/D,v=Math.atan(H/2/f)/D;V.yaw=clamp(V.yaw,Math.min(turn(p.w[0]-V[y].az)+h,0)*k,Math.max(turn(p.w[1]-V[y].az)-h,0)*k);V.pitch=clamp(V.pitch,Math.min(p.e[0]-V[y].el+v,0)*k,Math.max(p.e[1]-V[y].el-v,0)*k)}}
@@ -253,29 +247,27 @@ function draw(){const px=cv.width/W,f={o:focal(V.fov),n:focal(V.fov)*V.z},s=V.sp
     for(const[m,x,v,w,h]of seen){const L=m.lw||=m.e.firstChild.offsetWidth,l=x-w/2,a=(y==="o"?0:s)+5,b=(y==="o"?s:W)-5,lx=L<w?l:clamp(clamp(l,a,Math.max(b-L,a)),l+w-L,l),near=seen.filter(q=>q[0]!==m).map(q=>[q[1]-q[3]/2,q[2]-q[4]/2,q[3],q[4]]),hit=q=>[...used,...near].some(r=>r[0]<q[0]+q[2]&&r[0]+r[2]>q[0]&&r[1]<q[1]+q[3]&&r[1]+r[3]>q[1]),dn=[lx,v+h/2+5,L,26],up=[lx,v-h/2-31,L,26],d1=hit(dn),d2=hit(up);
       m.e.firstChild.style.transform=`translateX(${lx-l}px)`;m.e.classList.toggle("up",d1&&!d2);m.e.classList.toggle("mute",d1&&d2);if(!(d1&&d2))used.push(d1?up:dn)}}}
 
-/* before the answer a circle on the spot, after it what the detector found there */
+/* what the detector found on the spot, or an empty frame in the year without the sign */
 const marks={o:[],n:[]};
 function labels(){const s=now();
-  for(const y of["o","n"]){const a=y==="o"?s.a.slice(0,2):s.a.slice(2),own=done[cur]?s.m.filter(m=>m[0]===y):[],L=done[cur]?own.map(m=>({az:m[1],el:m[2],w:m[3],h:m[4],c:m[6]?"own":m[5]?"own hand":"gone",t:m[6]?`${m[5]} ${m[6].toFixed(2)}`:m[5]||(y==="o"?"Not here yet":"It is gone")})):[{az:a[0],el:a[1],w:s.r/(y==="n"?s.z:1),h:s.r/(y==="n"?s.z:1),c:"here",t:""}];
+  for(const y of["o","n"]){const own=s.m.filter(m=>m[0]===y),L=own.map(m=>({az:m[1],el:m[2],w:m[3],h:m[4],c:m[6]?"own":m[5]?"own hand":"gone",t:m[6]?`${m[5]} ${m[6].toFixed(2)}`:m[5]||(y==="o"?"Not here yet":"It is gone")}));
     if(all)for(const b of s[y].b)if(!own.some(m=>Math.abs(turn(m[1]-b[0]))<Math.max(.7,m[3]*.6)&&Math.abs(m[2]-b[1])<Math.max(.7,m[4]*.6)))L.push({az:b[0],el:b[1],w:b[2],h:b[3],c:"",t:`${b[4]} ${b[5].toFixed(2)}`});
     marks[y]=L;$("#l"+y).replaceChildren(...L.map(m=>{m.e=document.createElement("div");m.e.className="mk "+m.c;const t=document.createElement("span");t.textContent=m.t;m.e.append(t);return m.e}));$("#y"+y).textContent=day(s[y].t)}dirty=true}
 
 /* moving along the street */
-const left=()=>{for(let d=1;d<=A.length;d++){const j=(cur+d)%A.length;if(!done[j])return j}return null};
 function halves(v){V.sideT=v;stage.classList.toggle("pair",!!v);if(CALM)V.side=v}
-function sweep(wait=0){const a=A[cur],home=pair?.5:done[cur]&&a.type==="ADDED"?.36:.64;V.run=null;if(CALM){halves(+pair);V.split=home;dirty=true;return}halves(0);V.run={t:-wait,pair,k:[[V.split,0],[1,.45],[1,.4],[0,1.25],[0,.6],[home,.7]]}}
+function sweep(wait=0){const a=A[cur],home=pair?.5:a.type==="ADDED"?.36:.64;V.run=null;if(CALM){halves(+pair);V.split=home;dirty=true;return}halves(0);V.run={t:-wait,pair,k:[[V.split,0],[1,.45],[1,.4],[0,1.25],[0,.6],[home,.7]]}}
 function look(){V.yaw=V.pitch=V.vx=0;V.pin=null;V.fovT=pose().fov;if(CALM)V.fov=V.fovT}
-function go(i,far=false){cur=(i+A.length)%A.length;const a=A[cur];st=far?0:done[cur]?a.end:a.open;V.yaw=V.pitch=V.vx=0;V.pin=null;history.replaceState(null,"","#"+a.k);if(view==="map")setView("street");paint();if(Y.o.t1)top_();V.split=.5;V.run=null;halves(+pair);return show(true).then(ok=>{if(ok&&!far)sweep();return ok})}
+function go(i,far=false){fresh=false;cur=(i+A.length)%A.length;const a=A[cur];st=far?0:a.end;V.yaw=V.pitch=V.vx=0;V.pin=null;history.replaceState(null,"","#"+a.k);if(view==="map")setView("street");paint();if(Y.o.t1)top_();V.split=.5;V.run=null;halves(+pair);return show(true).then(ok=>{if(ok&&!far)sweep();return ok})}
 function step(d){const j=clamp(st+d,0,A[cur].s.length-1);if(j===st)return;st=j;look();paint();show()}
-function judge(v){if(done[cur])return;quiet();said[cur]=v;done[cur]=true;const a=A[cur];st=a.end;look();paint();top_();show(false).then(ok=>{if(ok)sweep(.5)})}
 $("#prev").onclick=()=>{halt();go(cur-1)};$("#next").onclick=()=>{halt();go(cur+1)};$("#back").onclick=()=>{halt();step(-1)};$("#closer").onclick=()=>{halt();step(1)};$("#wipe").onclick=()=>{halt();sweep()};
 
 /* drive: the page plays itself, any touch stops it */
-let run=0,on=false;const nap=(s,id)=>new Promise((r,j)=>setTimeout(()=>id===run?r():j(),s*1e3));
+let run=0,on=false,fresh=true;const nap=(s,id)=>new Promise((r,j)=>setTimeout(()=>id===run?r():j(),s*1e3));
 function halt(){if(on){run++;on=false;button()}}
 const button=()=>{$("#play").setAttribute("aria-pressed",on);$("#play span").textContent=on?"Stop":"Drive"};
-async function drive(){if(on)return halt();const id=++run;on=true;button();try{let i=left()===null||cur===A.length-1&&done[cur]?0:done[cur]?left():cur;if(left()===null)A.forEach((_,j)=>{done[j]=false;said[j]=null});
-    for(;;){await go(i,true);const n=A[cur].s.length;await nap(1.3,id);while(st<n-1&&st<A[cur].end){step(1);await nap(1.25,id)}judge(null);await nap(9,id);const j=left();if(j===null){on=false;button();finish();return}i=j}}catch(e){if(e)throw e}}
+async function drive(){if(on)return halt();const id=++run;on=true;button();try{for(let i=fresh||cur===A.length-1?0:cur;i<A.length;i++){await go(i,true);await nap(1.3,id);while(st<A[cur].end){step(1);await nap(1.25,id)}sweep();await nap(6.6,id)}
+    on=false;button();finish()}catch(e){if(e)throw e}}
 $("#play").onclick=()=>drive();
 
 /* the street, to scale: every stop has a post, tied to its place by a line */
@@ -287,12 +279,12 @@ function lay(){const w=tl.clientWidth;if(!w)return;const small=phone.matches,g=M
   posts.forEach((b,i)=>b.style.left=C[i]+"px");
   $("#road").innerHTML=T.river.map(([a,b])=>svg("rect",{class:"rv",x:x(a),y:y[1]-7,width:Math.max(x(b)-x(a),6),height:y[2]-y[1]+14,rx:2})+"/>").join("")+svg("rect",{class:"band",x:0,y:y[1],width:w,height:y[2]-y[1],rx:4})+"/>"+svg("path",{class:"dash",d:`M8 ${(y[1]+y[2])/2}H${w-8}`})+"/>"
     +A.map((_,i)=>svg("path",{class:"ld"+(i===cur&&view==="street"?" on":""),d:`M${C[i]} ${y[0]}V${y[0]+3}L${X[i]} ${y[1]-3}V${y[1]+4}`})+"/>").join("")+T.ticks.map(([m,t])=>svg("text",{class:"tk",x:x(m),y:y[3]+4,"text-anchor":m===0?"start":"middle"})+`>${t}</text>`).join("");$("#car").style.transform=`translateX(${X[cur]}px)`}
-function line_(){posts.forEach((b,i)=>{const a=A[i],k=done[i];b.classList.toggle("on",i===cur&&view==="street");b.innerHTML=icon(k?sign(a):"")+(k?`<i style="--c:var(--color-${a.ok?"yes":"no"})">${mark(a)}</i>`:"");b.title=k?`${HEAD[a.type]}: ${sign(a)}`:`Stop ${i+1}`;b.setAttribute("aria-label",`Stop ${i+1}, ${a.at} metres${k?`. ${HEAD[a.type]}: ${sign(a)}. The program was ${a.ok?"right":"wrong"}`:""}`);i===cur?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});lay()}
+function line_(){posts.forEach((b,i)=>{const a=A[i],t=`${HEAD[a.type]}: ${sign(a)}`;b.classList.toggle("on",i===cur&&view==="street");b.innerHTML=`${icon(sign(a))}<i style="--c:var(--color-${a.ok?"yes":"no"})">${mark(a)}</i>`;b.title=t;b.setAttribute("aria-label",`Stop ${i+1}, ${a.at} metres. ${t}. The program was ${a.ok?"right":"wrong"}`);i===cur?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")});lay()}
 
 /* map: every sign the program put on its two maps */
 let test=true,picked=null;
 const map=L.map("map",{zoomSnap:.25,maxZoom:20,zoomControl:false,fadeAnimation:!CALM,zoomAnimation:!CALM}).setView(A[0].p,16);map.attributionControl.setPrefix(false);
-let tiles=null;const NAME={ADDED:"New in 2025",REMOVED:"Gone in 2025",REPLACED:"Changed type",UNVERIFIED:"Not reported",KEPT:"Same in both years"},raw=e=>e[4]&&e[5]?e[2]==="KEPT"?"KEPT":"REPLACED":e[4]?"REMOVED":"ADDED",alert_=e=>e[2]!=="KEPT"&&e[2]!=="UNVERIFIED",kind=e=>test?e[2]:raw(e);
+let tiles=null;const NAME={ADDED:"New in 2025",REMOVED:"Gone in 2025",REPLACED:"Another sign in 2025",UNVERIFIED:"Not reported",KEPT:"Same in both years"},raw=e=>e[4]&&e[5]?e[2]==="KEPT"?"KEPT":"REPLACED":e[4]?"REMOVED":"ADDED",alert_=e=>e[2]!=="KEPT"&&e[2]!=="UNVERIFIED",kind=e=>test?e[2]:raw(e);
 L.polyline(T.line,{className:"way",weight:4,interactive:false}).addTo(map);
 const dots=EV.map(e=>L.circleMarker([e[0],e[1]],{radius:6,className:"pin",fillOpacity:1}).bindTooltip("").on("click",()=>{picked=picked===e?null:e;paint();if(picked&&phone.matches)$(".tip").scrollIntoView({block:"end",behavior:CALM?"auto":"smooth"})}).addTo(map)),diff=EV.filter(e=>raw(e)!=="KEPT").length,hits=EV.filter(alert_).length;
 function chart(){if(view!=="map")return;tiles||=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
@@ -303,28 +295,24 @@ function setView(v){view=v;app.dataset.view=v;map.invalidateSize({animate:false}
 $("#t1").onclick=()=>{halt();setView("map")};$("#t0").onclick=()=>{if(view==="map"){setView("street");history.replaceState(null,"","#"+A[cur].k);paint();dirty=true}};
 
 /* panel */
-const agree=i=>said[i]!==null&&(said[i]==="c")!==same(A[i]);
 function facts(a){const o=a.o?.n,n=a.n?.n;if(a.fact)return a.fact;if(a.got==="KEPT")return`It found the sign in ${photos(o)} from 2024 and ${photos(n)} from 2025, at the same place.`;if(a.got==="REPLACED")return`In 2024 it read “${a.o.read}” in ${photos(o)}. In 2025 it read “${a.n.read}” in ${photos(n)}.`;const[x,y]=a.o?["2024","2025"]:["2025","2024"];return`It found the sign in ${photos((a.o||a.n).n)} from ${x}. In ${y}, ${photos(a.seen)} looked at this spot and showed no such sign.`}
-function card(){const a=A[cur],s=now(),src=`<p class="src">Photos by Mapillary contributors: <a href="${LINK+s.o.i}" target="_blank" rel="noopener">2024</a>, <a href="${LINK+s.n.i}" target="_blank" rel="noopener">2025</a>.</p>`;
-  if(!done[cur])return`<h2>Stop ${cur+1} of ${A.length}</h2><p>The dashed circle marks the same spot in both years.</p><div class="ask"><h3>Did a sign change here?</h3><div class="pick"><button data-v="c"><svg class="li" viewBox="0 0 44 24"><circle cx="10" cy="12" r="8"/><path d="M34 4l8 16H26z"/></svg>It changed</button><button data-v="s"><svg class="li" viewBox="0 0 44 24"><circle cx="10" cy="12" r="8"/><circle cx="34" cy="12" r="8"/></svg>It is the same</button></div><button class="lnk" data-v="">Show the answer</button></div><p class="sub">${tally()}</p>${src}`;
-  const v=said[cur];
-  return`<div class="hd">${a.type==="REPLACED"?`<div class="two">${icon(a.o.name)}${icon(a.n.name)}</div>`:icon(sign(a))}<div><h2>${HEAD[a.type]}</h2><p>${a.type==="REPLACED"?`${a.o.name}, then ${a.n.name.toLowerCase()}`:sign(a)}</p></div></div>${v?`<p>You were ${agree(cur)?"right":"wrong"}.</p>`:""}<div class="res ${a.ok?"yes":"no"}"><h3>${mark(a)}${a.ok?same(a)?"The program saw no change":"The program found it":a.got&&a.got!=="KEPT"?"The program was wrong":"The program missed it"}</h3><p>${facts(a)}</p>${a.why?`<p>${a.why}</p>`:""}</div><button class="main" id="nx">${left()===null?"See the result":"Next stop"}</button><p class="sub">${tally()}</p>${src}`}
-function tally(){const j=said.filter(x=>x!==null).length,g=A.filter((_,i)=>agree(i)).length;return j?`You: ${g} of ${j} right.`:""}
-function finish(){const n=A.length,g=A.filter((_,i)=>agree(i)).length,j=said.filter(x=>x!==null).length,c=A.filter(a=>!same(a)),r=A.filter(a=>a.ok).length;$("#body").innerHTML=`<h2>The street is done</h2><div class="vs">${j?`<div><span>You</span><b>${g} of ${j}</b></div>`:""}<div><span>The program</span><b>${r} of ${n}</b></div></div><p>${c.length} of these ${n} stops have a real change. The program found ${c.filter(a=>a.ok).length} of them.</p><p>We picked stops with clear photos. On the whole street there are 9 changes: the program reports 5, 4 of them right, and misses 5. We improved it after seeing this street, so this is not a fair test.</p><button class="main" id="mp">See all signs on the map</button><button class="lnk" id="re">Start again</button>`;
-  $("#body").scrollTop=0;top_();$("#mp").onclick=()=>setView("map");$("#re").onclick=()=>{A.forEach((_,i)=>{said[i]=null;done[i]=false});go(0)};$("#mp").focus({preventScroll:true})}
+function card(){const a=A[cur],s=now();
+  return`<div class="hd">${a.type==="REPLACED"?`<div class="two">${icon(a.o.name)}${icon(a.n.name)}</div>`:icon(sign(a))}<div><h2>${HEAD[a.type]}</h2><p>${a.type==="REPLACED"?`${a.o.name}, then ${a.n.name.toLowerCase()}`:sign(a)}</p></div></div><div class="res ${a.ok?"yes":"no"}"><h3>${mark(a)}${a.ok?same(a)?"The program saw no change":"The program found it":a.got&&a.got!=="KEPT"?"The program was wrong":"The program missed it"}</h3><p>${facts(a)}</p>${a.why?`<p>${a.why}</p>`:""}</div><button class="main" id="nx">${cur===A.length-1?"See the whole street":"Next stop"}</button><p class="sub">On the whole street the program finds ${T.sum[1]} of ${T.sum[0]} changes and makes ${T.sum[2]} wrong report${T.sum[2]===1?"":"s"}. <button class="lnk" id="ws">See the summary</button></p><p class="src">Stop ${cur+1} of ${A.length}. Photos by Mapillary contributors: <a href="${LINK+s.o.i}" target="_blank" rel="noopener">2024</a>, <a href="${LINK+s.n.i}" target="_blank" rel="noopener">2025</a>.</p>`}
+function finish(){$("#body").innerHTML=`<h2>The whole street</h2><div class="vs"><div><span>Changes</span><b>9</b></div><div><span>Found</span><b>6</b></div><div><span>Wrong</span><b>1</b></div></div><p>By eye we found 9 changes on the 1.9&nbsp;km. The program reports 7: 6 right, 1 wrong. It misses 3.</p><p>We improved it after seeing this street, so this is not a fair test. With the rules we had before, it reported 5, and 2 were right.</p><button class="main" id="mp">See all signs on the map</button><button class="lnk" id="re">Back to the photos</button>`;
+  $("#body").scrollTop=0;top_();$("#mp").onclick=()=>setView("map");$("#re").onclick=()=>{paint();$("#nx").focus({preventScroll:true})};$("#mp").focus({preventScroll:true})}
 function reasons(e){const y=e[4]?"2025":"2024",[n,weak,near,strong]=e[6],r=[];if(n===0)r.push(`No ${y} photo had a clear look at this spot.`);else if(n<3)r.push(`Only ${photos(n)} from ${y} had a clear look at this spot. We ask for at least 3.`);if(weak)r.push(`The detector picked up a faint sign here in ${y}.`);if(near)r.push(`Another sign was found close to this spot in ${y}.`);if(!strong)r.push("The sign was seen in too few photos, or its position is too uncertain.");if(!r.length)r.push(e[7]||"A later check found signs of it in the other year.");return`<ul>${r.map(x=>`<li>${x}</li>`).join("")}</ul>`}
 function tip(){const e=picked;if(!e)return'<p class="tip sub">Click a dot to see what the program found there.</p>';const k=e[2],x=e[4]?"2024":"2025",y=e[4]?"2025":"2024",i=e[8],one=`Found in ${photos(e[4]||e[5])} from ${x}`;
-  const t=e[4]&&e[5]?k!=="KEPT"?`<p>Found in ${photos(e[4])} from 2024 and ${photos(e[5])} from 2025, but under different names.${k==="UNVERIFIED"?` The program does not report it:</p>${reasons(e)}`:"</p>"}`:`<p>Found in ${photos(e[4])} from 2024 and ${photos(e[5])} from 2025, at the same place.</p>`:k==="KEPT"?`<p>${one}. The first look missed it in ${y}, but a second, closer look found it there.</p>`:k==="UNVERIFIED"?`<p>${one}, but not in ${y}. The program does not report it:</p>${reasons(e)}`:`<p>${one}, but not in ${y}. It passes the visibility test, so the program reports it.</p>${e[7]?`<p>${e[7]}</p>`:""}`;
+  const t=e[4]&&e[5]?k!=="KEPT"?`<p>Found in ${photos(e[4])} from 2024 and ${photos(e[5])} from 2025, but under different names.${k==="UNVERIFIED"?` The program does not report it:</p>${reasons(e)}`:"</p>"}`:`<p>Found in ${photos(e[4])} from 2024 and ${photos(e[5])} from 2025, at the same place.</p>`:k==="KEPT"?`<p>${one}. The first look missed it in ${y}, but a second, closer look found it there.</p>`:k==="UNVERIFIED"?`<p>${one}, but not in ${y}. The program does not report it:</p>${reasons(e)}`:k==="REPLACED"?`<p>${one}. ${e[7]}</p>`:`<p>${one}, but not in ${y}. It passes the visibility test, so the program reports it.</p>${e[7]?`<p>${e[7]}</p>`:""}`;
   return`<div class="tip"><h3>${e[3]}</h3>${t}${i>=0?`<button class="lnk" data-go="${i}">Look at the photos</button>`:""}</div>`}
 const mapcard=()=>`<h2><span id="num" class="num">${test?hits:diff}</span> ${test?`change${hits===1?"":"s"} reported`:"differences"}</h2><p>${test?"The other differences are not reported, because the photos of the other year do not prove them.":"The program made one map of signs for each year. This is how often the two maps disagree."}</p><button class="sw1" role="switch" id="sw" aria-checked="${test}"><b>Visibility test</b><small>A change needs at least 3 photos of the other year that looked at the spot and showed no sign.</small><i></i></button>${tip()}`;
 function paint(){const big=view==="map",P=$("#body");$("#t0").setAttribute("aria-selected",!big);$("#t1").setAttribute("aria-selected",big);line_();chart();
   if(big){const had=document.activeElement?.id==="sw";P.innerHTML=mapcard();$("#sw").onclick=()=>{test=!test;picked=null;paint()};if(had)$("#sw").focus();const b=P.querySelector("[data-go]");if(b)b.onclick=()=>go(+b.dataset.go);return}
-  P.innerHTML=card();P.scrollTop=0;P.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{halt();judge(b.dataset.v||null)});const b=$("#nx");if(b){b.onclick=()=>{halt();const j=left();j===null?finish():go(j)};if(!on){b.focus({preventScroll:true});if(!phone.matches)b.scrollIntoView({block:"nearest"})}}
+  const had=document.activeElement?.id==="nx";P.innerHTML=card();P.scrollTop=0;const b=$("#nx");b.onclick=()=>{halt();cur===A.length-1?finish():go(cur+1)};$("#ws").onclick=()=>{halt();finish()};if(had)b.focus({preventScroll:true});if(!on&&!phone.matches)b.scrollIntoView({block:"nearest"})
   const n=A[cur].s.length;$("#stop").textContent=`${now().d} m away`;$("#back").disabled=st===0;$("#closer").disabled=st>=n-1;$("#all").setAttribute("aria-pressed",all);mode()}
 
 /* tools */
 const mode=()=>document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",!!+b.dataset.m===pair));
-document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{halt();pair=!!+b.dataset.m;halves(+pair);const home=pair?.5:done[cur]&&A[cur].type==="ADDED"?.36:.64;V.run=CALM?null:{t:0,k:[[V.split,0],[home,.45]]};if(CALM)V.split=home;dirty=true;mode()});
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{halt();pair=!!+b.dataset.m;halves(+pair);const home=pair?.5:A[cur].type==="ADDED"?.36:.64;V.run=CALM?null:{t:0,k:[[V.split,0],[home,.45]]};if(CALM)V.split=home;dirty=true;mode()});
 function zoom(k,x=null,y=null){V.fovT=clamp(V.fovT*k,8,74);const c=mid();V.pin=x===null?null:[x-(x<V.split*W?c.o:c.n),y-H/2];dirty=true}
 const Z=document.querySelectorAll("#zoom button");Z[0].onclick=()=>{halt();zoom(.7)};Z[1].onclick=()=>{halt();zoom(1.43)};Z[2].onclick=()=>{halt();look();dirty=true};$("#all").onclick=()=>{all=!all;$("#all").setAttribute("aria-pressed",all);labels()};
 $("#ab").onclick=()=>{halt();$("#about").showModal()};
@@ -339,13 +327,15 @@ const drop=e=>{pts.delete(e.pointerId);if(pts.size)return;if(held&&e.timeStamp-h
 stage.addEventListener("wheel",e=>{if(view==="map"||e.target.closest(".map"))return;e.preventDefault();halt();zoom(Math.exp(clamp(e.deltaY,-60,60)*.005),...at(e))},{passive:false});
 stage.addEventListener("dblclick",e=>{if(view==="map"||e.target.closest("button,.map,.tool"))return;zoom(.45,...at(e))});
 $("#line").addEventListener("keydown",e=>{const d={ArrowLeft:-.04,ArrowRight:.04}[e.key];if(!d||V.sideT)return;e.preventDefault();e.stopPropagation();V.run=null;V.split=clamp(V.split+d,.02,.98);dirty=true});
-addEventListener("keydown",e=>{if($("#about").open||e.altKey||e.metaKey||e.ctrlKey||e.target.closest("#map"))return;const k=e.key.toLowerCase(),f={arrowright:()=>go(cur+1),arrowleft:()=>go(cur-1),arrowup:()=>step(1),arrowdown:()=>step(-1),1:()=>judge("c"),2:()=>judge("s"),b:()=>$("#all").click()}[k];
+addEventListener("keydown",e=>{if($("#about").open||e.altKey||e.metaKey||e.ctrlKey||e.target.closest("#map"))return;const k=e.key.toLowerCase(),f={arrowright:()=>go(cur+1),arrowleft:()=>go(cur-1),arrowup:()=>step(1),arrowdown:()=>step(-1),b:()=>$("#all").click()}[k];
   if(k==="d")drive();else if(k==="m"){halt();setView(view==="map"?"street":"map");view==="street"&&$("#t0").focus();paint()}else if(k==="escape"&&view==="map")$("#t0").click();else if(k===" "&&view==="street"&&!e.target.closest("button,a,summary")){e.preventDefault();$("#wipe").click()}else if(f&&view==="street"){e.preventDefault();halt();f()}});
 new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;const r=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*r);cv.height=Math.round(H*r);dirty=true;lay();map.invalidateSize({animate:false})}).observe(stage);
 document.fonts?.addEventListener("loadingdone",()=>{for(const y of["o","n"])for(const m of marks[y])m.lw=0;dirty=true;lay()}); // the page does not wait for its font
 
-const h=location.hash.slice(1),first=A.findIndex(a=>a.k===h);
-go(Math.max(first,0));if(h==="map")setView("map");requestAnimationFrame(tick);setTimeout(quiet,12000);
+let ready=false;
+function open_(){const h=location.hash.slice(1),i=A.findIndex(a=>a.k===h);if(h!=="map"||!ready){go(i<0?Math.max(A.findIndex(a=>a.k===T.start),0):i);fresh=i<0}if(h==="map")setView("map");ready=true}   // a link to a stop, also when the page is already open
+open_();addEventListener("hashchange",()=>{halt();$("#about").close();open_()});
+requestAnimationFrame(tick);setTimeout(quiet,12000);
 </script>
 </body>
 </html>
